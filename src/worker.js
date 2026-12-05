@@ -4,22 +4,28 @@
 // Settings (Cloudflare dashboard → Workers & Pages → thresholdk9-site → Settings → Variables and Secrets):
 //   RESEND_API_KEY    secret. Without it the contact form reports "not set up yet" and shows the email address.
 //   TURNSTILE_SECRET  secret. Without it the Cloudflare test key is used (accepts the test widget only).
+//   SHEET_WEBHOOK_URL optional secret. Google Apps Script web app URL; each intake is added as a row.
 //   MAIL_TO / MAIL_FROM are plain vars set in wrangler.jsonc.
+
+import { handleIntake } from './intake.js';
 
 const TURNSTILE_TEST_SECRET = '1x0000000000000000000000000000000AA';
 
-const json = (body, status = 200) =>
+export const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
+
+const routes = { '/api/contact': (req, env) => handleContact(req, env), '/api/intake': (req, env) => handleIntake(req, env) };
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === '/api/contact') {
+    const route = routes[url.pathname];
+    if (route) {
       if (request.method !== 'POST') return json({ ok: false, error: 'method' }, 405);
       try {
-        return await handleContact(request, env);
+        return await route(request, env);
       } catch (err) {
-        console.error('contact form error', err);
+        console.error(url.pathname, 'error', err);
         return json({ ok: false, error: 'server' }, 500);
       }
     }
@@ -27,9 +33,9 @@ export default {
   },
 };
 
-const clean = (v, max) => String(v ?? '').replace(/\r\n?/g, '\n').trim().slice(0, max);
+export const clean = (v, max) => String(v ?? '').replace(/\r\n?/g, '\n').trim().slice(0, max);
 
-async function verifyTurnstile(token, ip, env) {
+export async function verifyTurnstile(token, ip, env) {
   if (!token) return false;
   const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
     method: 'POST',

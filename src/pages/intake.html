@@ -1,9 +1,288 @@
-<!-- {"path":"/intake/","title":"Client Intake | Threshold K9","description":"New client intake form and waiver for Threshold K9.","noindex":true} -->
-<section class="glow">
+<!-- {"path":"/intake/","title":"Client Intake | Threshold K9","description":"New client intake form and client service agreement for Threshold K9.","noindex":true} -->
+<section class="glow" style="padding-bottom:2rem">
   <div class="wrap narrow">
     <p class="eyebrow">New client intake</p>
     <h1>Tell me about your dog</h1>
-    <p class="todo">[The intake form and waiver are being built here next. For testing the booking flow, continue below.]</p>
-    <a class="btn" href="/book-evaluation/">Continue to booking (test)</a>
+    <p class="lede">This takes about 15 minutes. It tells me what I'm walking into before I arrive, and you only complete it once per dog.</p>
+    <p class="muted small">Fields marked * are required. Nothing you type is saved on this device; it is sent to Threshold K9 when you submit.</p>
   </div>
 </section>
+
+<section style="padding-top:1rem">
+  <div class="wrap narrow">
+    <form id="intake-form" class="intake" enctype="multipart/form-data" novalidate>
+
+      <fieldset>
+        <legend>The Handler</legend>
+        <div class="row2">
+          <div><label for="handler_name">Your name *</label><input id="handler_name" name="handler_name" autocomplete="name" required></div>
+          <div><label for="email">Email *</label><input id="email" name="email" type="email" autocomplete="email" required></div>
+        </div>
+        <div class="row2">
+          <div><label for="phone">Mobile phone *</label><input id="phone" name="phone" type="tel" autocomplete="tel" required></div>
+          <div class="row2 tight">
+            <div><label for="city">City *</label><input id="city" name="city" autocomplete="address-level2" required></div>
+            <div><label for="zip">Zip *</label><input id="zip" name="zip" inputmode="numeric" autocomplete="postal-code" required></div>
+          </div>
+        </div>
+        <div class="row2">
+          <div><label for="emergency_name">Emergency contact name *</label><input id="emergency_name" name="emergency_name" required></div>
+          <div><label for="emergency_phone">Emergency contact phone *</label><input id="emergency_phone" name="emergency_phone" type="tel" required></div>
+        </div>
+        <div>
+          <span class="label">What are you looking for? *</span>
+          <div class="choices">
+            <label><input type="radio" name="program" value="Behavior work" required> Behavior work (reactivity, aggression, bite history)</label>
+            <label><input type="radio" name="program" value="Service dog (Ascension Track)"> Service dog training (Ascension Track)</label>
+            <label><input type="radio" name="program" value="Not sure yet"> Not sure yet</label>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>I. The Raw Identity</legend>
+        <div class="row2">
+          <div><label for="dog_name">Dog's name *</label><input id="dog_name" name="dog_name" required></div>
+          <div><label for="dog_breed_age">Breed &amp; age *</label><input id="dog_breed_age" name="dog_breed_age" required></div>
+        </div>
+        <div class="row2">
+          <div><label for="dog_weight">Approximate weight</label><input id="dog_weight" name="dog_weight"></div>
+          <div>
+            <span class="label">Sex</span>
+            <div class="choices inline">
+              <label><input type="radio" name="dog_sex" value="Male"> Male</label>
+              <label><input type="radio" name="dog_sex" value="Female"> Female</label>
+              <label><input type="checkbox" name="dog_fixed" value="Yes"> Spayed / neutered</label>
+            </div>
+          </div>
+        </div>
+        <div><label for="dog_origin">The Origin <small>Where did they come from (breeder, shelter, rehome), and how long have you been walking together?</small></label><input id="dog_origin" name="dog_origin"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>II. The Biological Reality</legend>
+        <div><label for="medical">Medical Baseline <small>Current medications, dietary restrictions or allergies, physical limitations (joint pain, vision, hearing).</small></label><textarea id="medical" name="medical" rows="3"></textarea></div>
+        <div><label for="handling">Handling Sensitivities <small>Where does the dog flinch? (ears, paws, tail, collar grabs)</small></label><input id="handling" name="handling"></div>
+        <div class="row2">
+          <div><label for="vet">Primary veterinarian *</label><input id="vet" name="vet" required></div>
+          <div><label for="emergency_vet">After-hours emergency vet</label><input id="emergency_vet" name="emergency_vet"></div>
+        </div>
+        <div>
+          <span class="label">Vaccination Verification *</span>
+          <div class="choices">
+            <label><input type="radio" name="rabies" value="Current, certificate attached" required> Rabies is current and I'm attaching the certificate</label>
+            <label><input type="radio" name="rabies" value="Current, will send before first session"> Rabies is current; I'll send the certificate before the first session</label>
+            <label><input type="radio" name="rabies" value="Not current"> Rabies is not current</label>
+          </div>
+          <p class="muted small">A current rabies certificate is required before entering the forge.</p>
+        </div>
+        <div><label for="rabies_file">Rabies certificate <small>Photo or PDF, up to 8 MB.</small></label><input id="rabies_file" name="rabies_file" type="file" accept="image/*,application/pdf"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>III. The Friction &amp; Triggers</legend>
+        <div>
+          <span class="label">The Bite History: has the dog ever broken skin on a human or animal? *</span>
+          <div class="choices inline">
+            <label><input type="radio" name="bite_history" value="Yes" required> Yes</label>
+            <label><input type="radio" name="bite_history" value="No"> No</label>
+          </div>
+        </div>
+        <div><label for="bite_details">If yes, describe the exact reality of each incident <small>Who, what happened before, how severe, and when. Include attempted bites, even if no skin was broken.</small></label><textarea id="bite_details" name="bite_details" rows="3"></textarea></div>
+        <div>
+          <span class="label">Has the dog ever been designated, cited or reported as dangerous, vicious or a nuisance (by animal control, a court, an HOA, a landlord or an insurer), or is anything like that pending? *</span>
+          <div class="choices inline">
+            <label><input type="radio" name="designation" value="Yes" required> Yes</label>
+            <label><input type="radio" name="designation" value="No"> No</label>
+          </div>
+        </div>
+        <div><label for="designation_details">If yes, please explain</label><input id="designation_details" name="designation_details"></div>
+        <div>
+          <span class="label">Known Triggers <small>Select all that apply.</small></span>
+          <div class="choices grid">
+            <label><input type="checkbox" name="triggers" value="Men"> Men</label>
+            <label><input type="checkbox" name="triggers" value="Women"> Women</label>
+            <label><input type="checkbox" name="triggers" value="Children"> Children</label>
+            <label><input type="checkbox" name="triggers" value="Other dogs"> Other dogs</label>
+            <label><input type="checkbox" name="triggers" value="Cats / small animals"> Cats / small animals</label>
+            <label><input type="checkbox" name="triggers" value="Bicycles / scooters"> Bicycles / scooters</label>
+            <label><input type="checkbox" name="triggers" value="Loud noises"> Loud noises</label>
+            <label><input type="checkbox" name="triggers" value="Delivery drivers"> Delivery drivers</label>
+            <label><input type="checkbox" name="triggers" value="Resource guarding"> Resource guarding</label>
+          </div>
+        </div>
+        <div>
+          <span class="label">The Reaction <small>When threshold is breached, what happens?</small></span>
+          <div class="choices grid">
+            <label><input type="checkbox" name="reactions" value="Barking / lunging"> Barking / lunging</label>
+            <label><input type="checkbox" name="reactions" value="Cowering"> Cowering</label>
+            <label><input type="checkbox" name="reactions" value="Freezing"> Freezing</label>
+            <label><input type="checkbox" name="reactions" value="Nipping"> Nipping</label>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>IV. The Environmental Matrix</legend>
+        <div>
+          <span class="label">The Current Armor <small>Gear you use now or have used.</small></span>
+          <div class="choices grid">
+            <label><input type="checkbox" name="tools" value="Flat collar"> Flat collar</label>
+            <label><input type="checkbox" name="tools" value="Martingale"> Martingale</label>
+            <label><input type="checkbox" name="tools" value="Pinch collar"> Pinch collar</label>
+            <label><input type="checkbox" name="tools" value="E-collar"> E-collar</label>
+            <label><input type="checkbox" name="tools" value="Head halter"> Head halter</label>
+            <label><input type="checkbox" name="tools" value="Front-clip harness"> Front-clip harness</label>
+            <label><input type="checkbox" name="tools" value="Back-clip harness"> Back-clip harness</label>
+            <label><input type="checkbox" name="tools" value="Gentle Leader"> Gentle Leader</label>
+            <label><input type="checkbox" name="tools" value="Sidekick"> Sidekick</label>
+            <label><input type="checkbox" name="tools" value="Retractable leash"> Retractable leash</label>
+          </div>
+        </div>
+        <div>
+          <span class="label">The Reliable Anchors <small>Which cues reliably hold right now?</small></span>
+          <div class="choices grid">
+            <label><input type="checkbox" name="commands" value="Sit"> Sit</label>
+            <label><input type="checkbox" name="commands" value="Down"> Down</label>
+            <label><input type="checkbox" name="commands" value="Stay"> Stay</label>
+            <label><input type="checkbox" name="commands" value="Place"> Place</label>
+            <label><input type="checkbox" name="commands" value="Recall"> Recall</label>
+            <label><input type="checkbox" name="commands" value="Loose leash"> Loose leash</label>
+          </div>
+        </div>
+        <div class="row2">
+          <div><label for="household_adults">The Pack Dynamics: adults in the home</label><input id="household_adults" name="household_adults" inputmode="numeric"></div>
+          <div><label for="household_children">Children (ages)</label><input id="household_children" name="household_children"></div>
+        </div>
+        <div><label for="other_pets">Other pets</label><input id="other_pets" name="other_pets"></div>
+        <div>
+          <span class="label">The Physical Boundaries (yard)</span>
+          <div class="choices grid">
+            <label><input type="checkbox" name="yard" value="Fenced"> Fenced</label>
+            <label><input type="checkbox" name="yard" value="Electric fence"> Electric fence</label>
+            <label><input type="checkbox" name="yard" value="Tie-out"> Tie-out</label>
+            <label><input type="checkbox" name="yard" value="Leash only"> Leash only</label>
+            <label><input type="checkbox" name="yard" value="Dog run / exercise pen"> Dog run / exercise pen</label>
+          </div>
+        </div>
+        <div><label for="fence_height">Fence height, if fenced</label><input id="fence_height" name="fence_height"></div>
+        <div><label for="previous_training">Previous Forges <small>Trainers, methods and results.</small></label><textarea id="previous_training" name="previous_training" rows="3"></textarea></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>V. The Human Anchor</legend>
+        <div><label for="breaking_point">The Breaking Point * <small>What is the exact frustration forcing your hand right now?</small></label><textarea id="breaking_point" name="breaking_point" rows="3" required></textarea></div>
+        <div><label for="goals">The Three Pillars * <small>Your top three objectives for this work.</small></label><textarea id="goals" name="goals" rows="3" required></textarea></div>
+        <div><label for="vision">The Alchemical Vision <small>Describe the ideal day with your dog six months from now.</small></label><textarea id="vision" name="vision" rows="3"></textarea></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>VI. The Handler's Covenant</legend>
+        <div><label for="time_pledge">The Time Pledge * <small>How many minutes per day can you realistically commit to the forge?</small></label><input id="time_pledge" name="time_pledge" required></div>
+        <label class="check"><input type="checkbox" name="lifestyle_pledge" value="Yes" required> <span>I understand training is a lifestyle change, and I am committed to following the plan Stevie provides. *</span></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Client Service Agreement</legend>
+        <p>Please read the full agreement. It covers every session and package for this dog, so you only sign it once. <a href="/agreement/" target="_blank" rel="noopener">Open it in a new tab</a> if that's easier to read.</p>
+        <div class="agreement-box" tabindex="0" aria-label="Client Service Agreement">
+{{> agreement}}
+        </div>
+
+        <p class="label" style="margin-top:1.5rem">The most important terms, in plain language. Please check each one. *</p>
+        <div class="acks">
+          <label class="check"><input type="checkbox" name="ack" value="1" required> <span>Dog training carries real risk of serious injury, including bites, and that risk cannot be eliminated. I am accepting that risk. (Section 7)</span></label>
+          <label class="check"><input type="checkbox" name="ack" value="2" required> <span>I am giving up my right to sue Threshold K9 for negligence. (Section 11)</span></label>
+          <label class="check"><input type="checkbox" name="ack" value="3" required> <span>If my dog injures someone or damages something, I am financially responsible, including for claims brought by other people, and including their legal costs. (Sections 8 and 11)</span></label>
+          <label class="check"><input type="checkbox" name="ack" value="4" required> <span>I have told Threshold K9 everything I know about my dog's bite history and behavior. If I have not, services can end without a refund and I am responsible for what results. (Section 5)</span></label>
+          <label class="check"><input type="checkbox" name="ack" value="5" required> <span>I must follow the safety, containment, and muzzle instructions I am given, including when the trainer is not present. If I do not, Threshold K9 is not responsible for what happens. (Section 9)</span></label>
+          <label class="check"><input type="checkbox" name="ack" value="6" required> <span>No outcome is guaranteed. My dog may never be safe at a dog park, off leash, or around strangers. (Section 3)</span></label>
+          <label class="check"><input type="checkbox" name="ack" value="7" required> <span>I must provide a current rabies certificate before the first session. (Section 6)</span></label>
+          <label class="check"><input type="checkbox" name="ack" value="8" required> <span>Cancellations require forty-eight hours notice. Sessions are prepaid and late cancellations are forfeited. (Sections 18 and 19)</span></label>
+          <label class="check"><input type="checkbox" name="ack" value="9" required> <span>Bites may have to be reported to public health or animal control by law. (Section 14)</span></label>
+          <label class="check"><input type="checkbox" name="ack" value="10" required> <span>Photos and video of my dog may be used in Threshold K9's marketing. My face, name, and address will not be published without separate written permission, and I can limit or withdraw this at any time. (Section 20)</span></label>
+        </div>
+        <label class="check"><input type="checkbox" name="media_optout" value="Yes"> <span>Optional: I do <strong>not</strong> want photos or video of my dog used in marketing. (Declining does not affect the services you receive.)</span></label>
+
+        <p class="label" style="margin-top:1.5rem">By signing below, I certify that:</p>
+        <ul class="certify">
+          <li>I am eighteen (18) years of age or older and legally competent to enter into this Agreement.</li>
+          <li>I am the legal owner of the dog enrolled in Services, or I am authorized by the legal owner to enter into this Agreement on their behalf.</li>
+          <li>I have read this Agreement in its entirety, I understand its terms, and I have had the opportunity to ask questions and to seek independent legal advice.</li>
+          <li>I understand that I am giving up substantial legal rights, including the right to sue for negligence, and that I am accepting financial responsibility for my dog's behavior.</li>
+          <li>If any participant in Services is under eighteen years of age, I am the parent or legal guardian of that minor and I sign on their behalf as described in Section 16.</li>
+          <li>I am signing freely and voluntarily, without coercion and without reliance on any promise not contained in this document.</li>
+        </ul>
+        <label class="check"><input type="checkbox" name="agree" value="Yes" required> <span><strong>I have read and agree to the Client Service Agreement (version {{agreementVersion}}).</strong> *</span></label>
+        <div class="row2">
+          <div><label for="signature">Signature: type your full legal name *</label><input id="signature" name="signature" autocomplete="name" required></div>
+          <div><label for="sign_date">Date</label><input id="sign_date" name="sign_date" readonly></div>
+        </div>
+        <input type="hidden" name="agreement_version" value="{{agreementVersion}}">
+      </fieldset>
+
+      <div class="hp" aria-hidden="true">
+        <label for="website">Leave this empty</label>
+        <input id="website" name="website" tabindex="-1" autocomplete="off">
+      </div>
+      <div class="cf-turnstile" data-sitekey="{{turnstileSiteKey}}" data-theme="dark"></div>
+      <button class="btn" type="submit">Sign and continue to booking</button>
+      <p class="form-status" role="status"></p>
+    </form>
+  </div>
+</section>
+
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<script>
+  (function () {
+    var form = document.getElementById('intake-form');
+    var status = form.querySelector('.form-status');
+    var button = form.querySelector('button[type=submit]');
+    var today = new Date();
+    form.sign_date.value = today.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+    var fallback = 'Something went wrong on our end and your form was not sent. Please try again, or email {{email}}.';
+    var messages = {
+      invalid: 'Some required answers are missing. Please check the highlighted fields.',
+      verify: 'Please complete the "verify you are human" check, then submit again.',
+      file: 'The rabies certificate must be a photo or PDF under 8 MB.'
+    };
+    function firstInvalid() {
+      var bad = null;
+      form.querySelectorAll('[required]').forEach(function (el) {
+        var ok = el.type === 'checkbox' ? el.checked
+          : el.type === 'radio' ? !!form.querySelector('input[name="' + el.name + '"]:checked')
+          : el.value.trim() !== '';
+        if (el.type === 'email' && ok) ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(el.value.trim());
+        var wrap = el.closest('label.check') || el.closest('div');
+        if (wrap) wrap.classList.toggle('missing', !ok);
+        if (!ok && !bad) bad = el;
+      });
+      return bad;
+    }
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var bad = firstInvalid();
+      if (bad) {
+        status.textContent = messages.invalid;
+        bad.focus();
+        return;
+      }
+      var file = form.rabies_file.files[0];
+      if (file && (file.size > 8 * 1024 * 1024 || !/^(image\/|application\/pdf)/.test(file.type))) {
+        status.textContent = messages.file;
+        return;
+      }
+      button.disabled = true;
+      status.textContent = 'Sending...';
+      fetch('/api/intake', { method: 'POST', body: new FormData(form) })
+        .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'server' }; }); })
+        .then(function (res) {
+          if (res.ok) { window.location.href = '/book-evaluation/'; return; }
+          status.textContent = messages[res.error] || fallback;
+          if (window.turnstile) window.turnstile.reset();
+          button.disabled = false;
+        })
+        .catch(function () { status.textContent = fallback; button.disabled = false; });
+    });
+  })();
+</script>

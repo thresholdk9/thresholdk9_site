@@ -37,7 +37,10 @@ for (const file of fs.readdirSync('src/pages').filter((f) => f.endsWith('.html')
   }
   // "noindex": true in a page's front matter keeps it out of search engines and the sitemap.
   if (meta.noindex) vars.robots = 'noindex,nofollow';
-  vars.content = fill(conditionals(raw.slice(match[0].length), vars), vars);
+  // {{> name}} pulls in src/partials/name.html (shared text such as the client agreement).
+  const withPartials = raw.slice(match[0].length).replace(/\{\{>\s*([\w-]+)\s*\}\}/g, (m, name) =>
+    fs.readFileSync(path.join('src/partials', name + '.html'), 'utf8'));
+  vars.content = fill(conditionals(withPartials, vars), vars);
   for (const p of ['/', '/services/', '/the-7-keys/', '/about/', '/contact/']) {
     vars['nav:' + p] = p === meta.path ? ' aria-current="page"' : '';
   }
