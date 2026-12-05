@@ -192,6 +192,18 @@ textarea { min-height: 9rem; resize: vertical; }
 .todo { border: 1px dashed var(--purple); padding: 0.8rem 1rem; color: var(--lilac); font-style: italic; }
 .footer-legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1.5rem; }
 .footer-legal a { color: var(--steel); }
+.doors { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+.door { border: 1px solid var(--line); background: var(--shadow); padding: clamp(1.5rem, 3vw, 2.2rem); display: flex; flex-direction: column; }
+.door h2 { font-size: clamp(1.5rem, 2.6vw, 2rem); }
+.door .btn-card { margin-top: auto; max-width: none; }
+.door-steps { padding-left: 1.2em; color: var(--lilac); }
+.door-steps li { margin-bottom: 0.8em; }
+.door-steps strong { color: #fff; }
+.door-buy { display: flex; flex-wrap: wrap; gap: 0.8rem; margin: 1.2rem 0; }
+.reminders { list-style: none; padding: 1rem 1.2rem; margin: 0 0 2rem; border-left: 2px solid var(--purple); background: var(--shadow); }
+.reminders li { margin: 0.35em 0; color: var(--lilac); }
+.reminders strong { color: #fff; }
+@media (max-width: 820px) { .doors { grid-template-columns: 1fr; } .door-buy .btn { flex: 1 1 100%; } }
 .form-status { color: var(--lilac); min-height: 1.5em; margin: 0; }
 
 .cta { text-align: center; }

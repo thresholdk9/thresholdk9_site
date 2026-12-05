@@ -31,6 +31,12 @@ for (const file of fs.readdirSync('src/pages').filter((f) => f.endsWith('.html')
   if (!match) throw new Error(`${file} is missing its front-matter comment`);
   const meta = JSON.parse(match[1]);
   const vars = { ...site, ...meta, canonical: site.url + meta.path };
+  // Flatten nested settings (e.g. payLinks.eval6) so pages can use {{payLinks.eval6}}.
+  for (const [k, v] of Object.entries(site)) {
+    if (v && typeof v === 'object') for (const [k2, v2] of Object.entries(v)) vars[k + '.' + k2] = v2;
+  }
+  // "noindex": true in a page's front matter keeps it out of search engines and the sitemap.
+  if (meta.noindex) vars.robots = 'noindex,nofollow';
   vars.content = fill(conditionals(raw.slice(match[0].length), vars), vars);
   for (const p of ['/', '/services/', '/the-7-keys/', '/about/', '/contact/']) {
     vars['nav:' + p] = p === meta.path ? ' aria-current="page"' : '';
@@ -39,7 +45,7 @@ for (const file of fs.readdirSync('src/pages').filter((f) => f.endsWith('.html')
   const out = path.join('dist', meta.path, 'index.html');
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, html);
-  urls.push(site.url + meta.path);
+  if (!meta.noindex) urls.push(site.url + meta.path);
 }
 
 fs.writeFileSync('dist/robots.txt', site.indexable ? `User-agent: *\nAllow: /\nSitemap: ${site.url}/sitemap.xml\n` : 'User-agent: *\nDisallow: /\n');
@@ -47,4 +53,4 @@ fs.writeFileSync(
   'dist/sitemap.xml',
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${u}</loc></url>`).join('\n')}\n</urlset>\n`
 );
-console.log(`Built ${urls.length} pages into dist/`);
+console.log(`Built ${fs.readdirSync("src/pages").filter((f) => f.endsWith(".html")).length} pages into dist/ (${urls.length} in the sitemap)`);
