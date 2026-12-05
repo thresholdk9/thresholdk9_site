@@ -26,7 +26,10 @@ Static marketing site for Threshold K9 LLC (Stevie Rossi, dog training, Longmont
   - Cloudflare full connector (https://mcp.cloudflare.com/mcp, Stevie's login) still not loaded as of Dec 5.
 - [x] 3.1 / 3.3 / 3.4 / 3.5 built Dec 5: `/start/` (two doors), `/intake/` (placeholder until 3.2), `/book-evaluation/` (Option 1 embed spot + Eval+bundle links), `/client-booking/` (embed spot). `bookUrl` → `/start/`; Purchase buttons → `/start/`. Pages with `"noindex": true` are hidden from search and the sitemap.
   - Paste embed codes where the `SQUARE ... EMBED CODE GOES HERE` comments are.
-- [ ] 3.2 Intake + waiver. Sources in Drive "Client Forms-Waivers-Contracts-Etc": Intake Form (DA).pdf, waiver drafts; intake sections I–VI are in the "Website Descriptions" doc in "Website Plan".
+- [x] 3.2 Intake + waiver built Dec 5: `/intake/` → `/api/intake` (src/intake.js) → `/book-evaluation/`. Agreement text lives in `src/partials/agreement.html` (generated from the Aug 27 Drive doc; method-neutral Section 10 per open decision #3) and `/agreement/`. Version in `site.json` → `agreementVersion`; bump it whenever the text changes.
+  - Client copy email only delivers after the domain is verified in Resend (until then only Stevie's copy arrives).
+  - Google Sheet: Claudia to set up `docs/intake-sheet.gs` and add `SHEET_WEBHOOK_URL` secret. Optional; email is the primary record.
+  - Waiver questions for Stevie: Section 10 version (neutral vs force-free); Section 15 refunds unused sessions if Stevie ends services for safety reasons (exception to "no refunds"; left as written).
 - [ ] §4 Domain + email, then 3.8 launch SEO.
 
 ## Secrets and settings
