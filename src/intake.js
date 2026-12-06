@@ -2,6 +2,7 @@
 // 1. Validates answers and the Turnstile spam check.
 // 2. Emails Stevie everything, with the rabies certificate and a signed copy of the agreement attached.
 // 3. Emails the client their signed copy (only works once the domain is verified in Resend).
+// Optional dog photo: attached to the email and saved as the dog's photo in the admin.
 // 4. Adds a row to the Client Intake Google Sheet if SHEET_WEBHOOK_URL is set.
 // 5. Saves a client file in the admin (database + file storage) once those are connected.
 // The email to Stevie stays the primary record: if saving fails, the email still goes out.
@@ -85,6 +86,10 @@ export async function handleIntake(request, env) {
     return json({ ok: false, error: 'file' }, 400);
   }
 
+  const photo = form.get('dog_photo');
+  const hasPhoto = photo && typeof photo === 'object' && photo.size > 0;
+  if (hasPhoto && (photo.size > MAX_FILE || !/^image\//.test(photo.type || ''))) return json({ ok: false, error: 'photo' }, 400);
+
   const ip = request.headers.get('CF-Connecting-IP') || '';
   if (!(await verifyTurnstile(form.get('cf-turnstile-response'), ip, env))) return json({ ok: false, error: 'verify' }, 400);
   if (!env.RESEND_API_KEY) return json({ ok: false, error: 'not-configured' }, 503);
@@ -96,7 +101,7 @@ export async function handleIntake(request, env) {
 
   let clientId = null;
   try {
-    clientId = await saveIntake(env, d, { signedAt, ip, agreementHtml, file: hasFile ? file : null });
+    clientId = await saveIntake(env, d, { signedAt, ip, agreementHtml, file: hasFile ? file : null, photo: hasPhoto ? photo : null });
   } catch (err) {
     console.error('intake not saved to admin', String(err).slice(0, 500));
   }
@@ -110,7 +115,7 @@ export async function handleIntake(request, env) {
     `Acknowledgments checked: ${acks.size} of ${ACK_COUNT}`,
     `Signed: ${signedAt} UTC from IP ${ip || 'unknown'}`,
     '',
-    `Attached: signed agreement${hasFile ? ' and rabies certificate' : ' (no rabies certificate uploaded)'}.`,
+    `Attached: signed agreement${hasFile ? ', rabies certificate' : ' (no rabies certificate uploaded)'}${hasPhoto ? ', photo of ' + d.dog_name : ''}.`,
     clientId ? `Client file: ${new URL('/admin/clients/' + clientId, request.url).href}` : '',
     'Reply to this email to reach the client directly.',
   ].filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n');
@@ -119,6 +124,11 @@ export async function handleIntake(request, env) {
   if (hasFile) {
     const ext = (file.name.match(/\.[A-Za-z0-9]{1,5}$/) || [''])[0];
     attachments.push({ filename: `Rabies-${safeName}${ext}`, content: toBase64(await file.arrayBuffer()) });
+  }
+
+  if (hasPhoto) {
+    const ext = (photo.name.match(/\.[A-Za-z0-9]{1,5}$/) || ['.jpg'])[0];
+    attachments.push({ filename: `Photo-${safeName}${ext}`, content: toBase64(await photo.arrayBuffer()) });
   }
 
   // Stevie's copy is the record of the signature, so it must succeed.

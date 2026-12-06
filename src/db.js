@@ -86,7 +86,7 @@ async function putFile(env, key, body, contentType) {
  * (matched by name within that client), stores every answer, and files the signed agreement and
  * rabies certificate. Returns the client id, or null when the database isn't connected yet.
  */
-export async function saveIntake(env, d, { signedAt, ip, agreementHtml, file }) {
+export async function saveIntake(env, d, { signedAt, ip, agreementHtml, file, photo }) {
   if (!env.DB || !env.FILES) return null;
   await ensureSchema(env);
   const db = env.DB;
@@ -127,6 +127,15 @@ export async function saveIntake(env, d, { signedAt, ip, agreementHtml, file }) 
   await db.batch(docs.map(([kind, label, key, type, size]) =>
     db.prepare('INSERT INTO documents (client_id, dog_id, intake_id, kind, label, r2_key, content_type, size) VALUES (?,?,?,?,?,?,?,?)')
       .bind(client.id, dog.id, intake.id, kind, label, key, type, size)));
+
+  if (photo) {
+    const old = await db.prepare('SELECT photo_key FROM dogs WHERE id = ?').bind(dog.id).first();
+    const ext = { 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' }[photo.type] || 'jpg';
+    const key = `clients/${client.id}/dog-${dog.id}-photo-${Date.now()}.${ext}`;
+    await putFile(env, key, await photo.arrayBuffer(), photo.type);
+    await db.prepare('UPDATE dogs SET photo_key = ? WHERE id = ?').bind(key, dog.id).run();
+    if (old && old.photo_key) await env.FILES.delete(old.photo_key);
+  }
 
   // A returning client who fills out a new intake goes back to the "new" list for Stevie to review.
   await db.prepare(`UPDATE clients SET status='new' WHERE id=? AND status='past'`).bind(client.id).run();

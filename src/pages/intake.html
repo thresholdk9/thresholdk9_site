@@ -57,6 +57,7 @@
           </div>
         </div>
         <div><label for="dog_origin">The Origin <small>Where did they come from (breeder, shelter, rehome), and how long have you been walking together?</small></label><input id="dog_origin" name="dog_origin"></div>
+        <div><label for="dog_photo">A photo of your dog <small>Optional. Helps me put a face to the name before we meet.</small></label><input id="dog_photo" name="dog_photo" type="file" accept="image/*"></div>
       </fieldset>
 
       <fieldset>
@@ -244,8 +245,20 @@
     var messages = {
       invalid: 'Some required answers are missing. Please check the highlighted fields.',
       verify: 'Please complete the "verify you are human" check, then submit again.',
-      file: 'The rabies certificate must be a photo or PDF under 8 MB.'
+      file: 'The rabies certificate must be a photo or PDF under 8 MB.',
+      photo: 'The dog photo could not be used. Please choose a different photo, or leave it blank.'
     };
+    // Phone photos are large; shrink the dog photo to about 1200px before sending. If that fails, send the original.
+    function shrinkPhoto(file) {
+      if (!file || !window.createImageBitmap) return Promise.resolve(file);
+      return createImageBitmap(file).then(function (bmp) {
+        var scale = Math.min(1, 1200 / Math.max(bmp.width, bmp.height));
+        var c = document.createElement('canvas');
+        c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+        c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+        return new Promise(function (r) { c.toBlob(function (b) { r(b ? new File([b], 'dog-photo.jpg', { type: 'image/jpeg' }) : file); }, 'image/jpeg', 0.85); });
+      }).catch(function () { return file; });
+    }
     function firstInvalid() {
       var bad = null;
       form.querySelectorAll('[required]').forEach(function (el) {
@@ -274,7 +287,13 @@
       }
       button.disabled = true;
       status.textContent = 'Sending...';
-      fetch('/api/intake', { method: 'POST', body: new FormData(form) })
+      var data = new FormData(form);
+      var photo = form.dog_photo.files[0];
+      shrinkPhoto(photo)
+        .then(function (small) {
+          if (small) data.set('dog_photo', small, small.name || 'dog-photo.jpg'); else data.delete('dog_photo');
+          return fetch('/api/intake', { method: 'POST', body: data });
+        })
         .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'server' }; }); })
         .then(function (res) {
           if (res.ok) { window.location.href = '/book-evaluation/'; return; }
