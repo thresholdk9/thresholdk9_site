@@ -4,7 +4,7 @@
   "legalName": "Threshold K9 LLC",
   "tagline": "Training. Behavior. Transformation.",
   "url": "https://thresholdk9training.com",
-  "email": "thresholdk9llc@gmail.com",
+  "email": "stevie@thresholdk9training.com",
   "phone": "",
   "city": "Longmont, Colorado",
   "serviceArea": "Longmont, Loveland, Boulder and surrounding Northern Colorado",
@@ -22,7 +22,7 @@
   "turnstileSiteKey": "0x4AAAAAAGijV8s0i0WBvrM6",
   "_turnstile": "Real Turnstile widget (Dec 6; hostnames: thresholdk9training.com + the workers.dev test address). Its secret is TURNSTILE_SECRET in the Cloudflare dashboard; change both together.",
   "payLinks": {
-    "_note": "Square payment links (Stevie's account). Each redirects to /client-booking/ on the test site; update redirect_url to the real domain at launch.",
+    "_note": "Square payment links (Stevie's account). Each redirects to https://thresholdk9training.com/client-booking/ after payment (updated Dec 6).",
     "eval6": "https://square.link/u/6Br76OFo",
     "eval12": "https://square.link/u/gNVASNw5",
     "pack6": "https://square.link/u/xWogSCMq",

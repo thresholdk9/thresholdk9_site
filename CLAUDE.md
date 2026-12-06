@@ -20,7 +20,7 @@ Static marketing site for Threshold K9 LLC (Stevie Rossi, dog training, Longmont
 - [x] 3.7 Policy pages drafted (`/policies/`, `/privacy/`). Refunds: none, all sales final (decided Nov 16).
 - [x] The 7 Keys page and new photos (Home, About, 7 Keys).
 - [x] §2 Square API part (Nov 16, via Square connector): services = Threshold Evaluation ($275, 90 min, bookable), Prepaid Evaluation + Package Session (hidden), 60-min buffers; old items archived; 4 payment links in `site.json` → `payLinks`; hours set; 808 phone removed.
-  - At domain launch: update the 4 payment links' `redirect_url` to the real domain (Square checkout `updatePaymentLink`).
+  - Payment links' `redirect_url` → real domain (done Dec 6).
 - [ ] §2 dashboard-only part (Claudia). Verified via API Dec 5: prepayment, booking settings (24h notice, 60-day window, customer location), cancellation text, Text Us all done.
   - STILL TO DO: (2) "Prepaid" price display on Prepaid Evaluation + Package Session (not visible via API; Claudia to check), (3) Stevie's bookable availability = Tue/Fri/Sat/Sun 11:30–5, Mon/Wed/Thu 1–2:30 (not visible via API), (8) paste the two embed codes.
   - Cloudflare full connector (https://mcp.cloudflare.com/mcp, Stevie's login) still not loaded as of Dec 5.
@@ -33,7 +33,8 @@ Static marketing site for Threshold K9 LLC (Stevie Rossi, dog training, Longmont
 - [ ] §4 Domain + email, then 3.8 launch SEO.
   - Done Dec 6: domain on Stevie's Cloudflare (nameservers changed at Squarespace; registration stays there, renews Apr 2027). Custom domains `thresholdk9training.com` + `www` on the Worker; Redirect Rule www → root. Email Routing `stevie@` + `hello@` → Gmail (tested). Resend domain verified; `MAIL_FROM` = hello@ (client intake copies now send). DMARC `p=none`.
   - Real Turnstile widget live Dec 6.
-  - Left: Square payment link `redirect_url`s, then launch (`indexable: true`).
+  - Payment links redirect to the real domain; public email = stevie@ (Dec 6).
+  - Left: launch (`indexable: true`).
 - [x] Backend phase 1 start live Dec 6 (see `docs/BACKEND.md`): `/admin` login (`ADMIN_PASSWORD` secret), client + dog files from intakes, document storage, dog photos. D1 `thresholdk9-db` and R2 `thresholdk9-site-files` were auto-created by the build (needed D1 Edit on the build token and R2 enabled on the account).
   - Next in phase 1: Field Notes → Homework (waiting on: Claude API account for Stevie, Gemini/Gem export), package tracker, Private Client Pages.
 
