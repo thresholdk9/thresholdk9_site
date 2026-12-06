@@ -11,9 +11,9 @@
   // Non-secret settings. Secrets (RESEND_API_KEY, TURNSTILE_SECRET) are set in the Cloudflare dashboard, never here.
   "vars": {
     "MAIL_TO": "thresholdk9llc@gmail.com",
-    // Until the domain is verified in Resend, mail must come from onboarding@resend.dev
-    // and can only go to the Resend account's own address (MAIL_TO above).
-    "MAIL_FROM": "Threshold K9 Website <onboarding@resend.dev>"
+    // Sends from the domain (verified in Resend, Dec 6). hello@ forwards to MAIL_TO through Cloudflare Email Routing,
+    // so a client who replies to their intake copy reaches Stevie.
+    "MAIL_FROM": "Threshold K9 <hello@thresholdk9training.com>"
   },
   // Client files for the admin. Cloudflare creates these automatically on the first deploy that includes them.
   "d1_databases": [{ "binding": "DB", "database_name": "thresholdk9-db" }],
