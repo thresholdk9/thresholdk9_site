@@ -31,6 +31,8 @@ Static marketing site for Threshold K9 LLC (Stevie Rossi, dog training, Longmont
   - Google Sheet: Claudia to set up `docs/intake-sheet.gs` and add `SHEET_WEBHOOK_URL` secret. Optional; email is the primary record.
   - Waiver questions for Stevie: Section 10 version (neutral vs force-free); Section 15 refunds unused sessions if Stevie ends services for safety reasons (exception to "no refunds"; left as written).
 - [ ] §4 Domain + email, then 3.8 launch SEO.
+- [x] Backend phase 1 start live Dec 6 (see `docs/BACKEND.md`): `/admin` login (`ADMIN_PASSWORD` secret), client + dog files from intakes, document storage, dog photos. D1 `thresholdk9-db` and R2 `thresholdk9-site-files` were auto-created by the build (needed D1 Edit on the build token and R2 enabled on the account).
+  - Next in phase 1: Field Notes → Homework (waiting on: Claude API account for Stevie, Gemini/Gem export), package tracker, Private Client Pages.
 
 ## Secrets and settings
 
