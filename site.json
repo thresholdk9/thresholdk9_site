@@ -19,8 +19,8 @@
   "ascensionSessions": "three",
   "ascensionSessionsCap": "Three",
   "ascensionTermMonths": "12",
-  "turnstileSiteKey": "1x00000000000000000000AA",
-  "_turnstile": "turnstileSiteKey is Cloudflare's public TEST key until the real widget exists. Swap it here and add TURNSTILE_SECRET in the Cloudflare dashboard at the same time.",
+  "turnstileSiteKey": "0x4AAAAAAGijV8s0i0WBvrM6",
+  "_turnstile": "Real Turnstile widget (Dec 6; hostnames: thresholdk9training.com + the workers.dev test address). Its secret is TURNSTILE_SECRET in the Cloudflare dashboard; change both together.",
   "payLinks": {
     "_note": "Square payment links (Stevie's account). Each redirects to /client-booking/ on the test site; update redirect_url to the real domain at launch.",
     "eval6": "https://square.link/u/6Br76OFo",

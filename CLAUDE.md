@@ -16,7 +16,7 @@ Static marketing site for Threshold K9 LLC (Stevie Rossi, dog training, Longmont
 ## Progress against docs/PLAN.md
 
 - [x] Deployed to the free Cloudflare address (`noindex`).
-- [x] 3.6 Contact form: Worker + Resend, verified end to end (Nov 16, 2026). Turnstile is still on Cloudflare's test key; real key at domain time.
+- [x] 3.6 Contact form: Worker + Resend, verified end to end (Nov 16, 2026). Real Turnstile key since Dec 6.
 - [x] 3.7 Policy pages drafted (`/policies/`, `/privacy/`). Refunds: none, all sales final (decided Nov 16).
 - [x] The 7 Keys page and new photos (Home, About, 7 Keys).
 - [x] §2 Square API part (Nov 16, via Square connector): services = Threshold Evaluation ($275, 90 min, bookable), Prepaid Evaluation + Package Session (hidden), 60-min buffers; old items archived; 4 payment links in `site.json` → `payLinks`; hours set; 808 phone removed.
@@ -32,7 +32,8 @@ Static marketing site for Threshold K9 LLC (Stevie Rossi, dog training, Longmont
   - Waiver questions for Stevie: Section 10 version (neutral vs force-free); Section 15 refunds unused sessions if Stevie ends services for safety reasons (exception to "no refunds"; left as written).
 - [ ] §4 Domain + email, then 3.8 launch SEO.
   - Done Dec 6: domain on Stevie's Cloudflare (nameservers changed at Squarespace; registration stays there, renews Apr 2027). Custom domains `thresholdk9training.com` + `www` on the Worker; Redirect Rule www → root. Email Routing `stevie@` + `hello@` → Gmail (tested). Resend domain verified; `MAIL_FROM` = hello@ (client intake copies now send). DMARC `p=none`.
-  - Left: real Turnstile key, Square payment link `redirect_url`s, then launch (`indexable: true`).
+  - Real Turnstile widget live Dec 6.
+  - Left: Square payment link `redirect_url`s, then launch (`indexable: true`).
 - [x] Backend phase 1 start live Dec 6 (see `docs/BACKEND.md`): `/admin` login (`ADMIN_PASSWORD` secret), client + dog files from intakes, document storage, dog photos. D1 `thresholdk9-db` and R2 `thresholdk9-site-files` were auto-created by the build (needed D1 Edit on the build token and R2 enabled on the account).
   - Next in phase 1: Field Notes → Homework (waiting on: Claude API account for Stevie, Gemini/Gem export), package tracker, Private Client Pages.
 
