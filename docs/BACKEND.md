@@ -30,6 +30,22 @@ Stevie's public pages stay as they are; the admin and client pages are added bes
   - Learns from her edits: keeps her draft vs. final versions as voice examples; edited cue steps can be saved
     back into the protocol library. She always reviews before publishing.
   - Publish → plan appears on the Client Page + "Your plan is ready" email with a link and a PDF copy.
+  - **What Stevie's real files show (Dec 6, 6 dogs, 2–7 sessions each; client names kept out of the repo):**
+    - The Field Notes' Integration table already *is* the homework. The Homework copies it row for row and adds
+      the Shadow/Veil column, so Field Notes alone are enough to draft the Homework.
+    - Weekly Intention = the Field Notes "Intention" boiled down to one sentence.
+    - Shadow/Veil per row is written as "Shadow: … Veil: …" and the same phrases repeat across dogs for the same cue
+      (e.g. Off, Place, Drop It, Leash). That becomes a Shadow/Veil library, like the protocol library.
+    - The Protocol (How-To) steps repeat almost word for word across dogs for core cues (Clicker loading, Name
+      Recognition, Position changes, Off, Place, Door Routine, Stop & Wait, Leave It games, Drop It, Recall games,
+      Structured feeding). Seed the protocol library from these, written generically (no client names).
+    - Forward Path = next session date + time, focus/"audit" list, resources needed, sometimes one "North Star" sentence.
+    - Not every session got a separate Homework; later sessions often stop at the Field Notes table. Homework is
+      optional per session.
+    - Formatting drifts (titles, bullet styles, a "The Why" column once, "building on Session 2" cross-references).
+      The admin fixes this with one consistent layout.
+  - **Carry-forward**: the Forward Path's focus/audit list pre-fills the next session's Field Notes as a checklist,
+    and the last Homework shows next to the new Field Notes form.
 
 ## Later (Claudia's list, Dec 6)
 1. Person-to-person payment options (Venmo, PayPal, Cash App, etc.) like Krazy Island, plus recording those payments.
