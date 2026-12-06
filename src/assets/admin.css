@@ -78,3 +78,22 @@ dl.tight dd { margin: 0; overflow-wrap: anywhere; }
 .login { max-width: 380px; margin: 12vh auto 0; }
 .warn { color: var(--amber); background: var(--amber-bg); padding: .6rem .8rem; border-radius: 10px; }
 .ok { color: var(--green); }
+
+/* Dog photos */
+.dog-photo { display: inline-flex; align-items: center; justify-content: center; object-fit: cover; flex: none;
+  background: var(--panel-2); border: 1px solid var(--line); color: var(--lilac); font-weight: 700; }
+.dog-photo.sm { width: 48px; height: 48px; border-radius: 12px; font-size: 1.2rem; }
+.dog-photo.lg { width: 160px; height: 160px; border-radius: 18px; font-size: 3rem; }
+.dog-photo.empty { background: linear-gradient(135deg, var(--panel-2), #2a1442); }
+.row { align-items: center; }
+.row .row-main { flex: 1 1 200px; }
+.dog-head { display: flex; flex-wrap: wrap; gap: 1rem 1.25rem; align-items: flex-start; margin-bottom: .5rem; }
+.dog-photo-spot { display: flex; flex-direction: column; align-items: center; gap: .6rem; }
+.dog-info { flex: 1 1 260px; }
+.photo-form { margin: 0; }
+.photo-form label.btn { margin: 0; color: var(--lilac); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 560px) { .dog-photo-spot { width: 100%; } .dog-photo.lg { width: 200px; height: 200px; } }
+.dog-photo.md { width: 72px; height: 72px; border-radius: 16px; font-size: 1.8rem; }
+.title-photos { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.title-photos h1 { margin: 0; }

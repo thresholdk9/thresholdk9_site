@@ -54,6 +54,8 @@ const MIGRATIONS = [
     )`,
     `CREATE INDEX documents_client ON documents (client_id)`,
   ],
+  // 2: a photo for each dog (Dec 2026)
+  [`ALTER TABLE dogs ADD COLUMN photo_key TEXT`],
 ];
 
 let schemaReady = false;

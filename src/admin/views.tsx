@@ -38,6 +38,7 @@ export function Layout(p: { title: string; children: any; bare?: boolean }) {
           </header>
         )}
         <main class="wrap">{p.children}</main>
+        {!p.bare && <script src="/assets/admin.js" defer></script>}
       </body>
     </html>
   );
@@ -72,8 +73,14 @@ const Flags = ({ f }: { f: Flagged }) => (f.bite_history !== 'Yes' && f.designat
   </span>
 );
 
+// The dog's photo, or a soft placeholder with the first letter of its name.
+export const DogPhoto = ({ id, name, photoKey, size }: { id?: number; name: string; photoKey?: string; size: 'sm' | 'md' | 'lg' }) =>
+  photoKey ? <img class={`dog-photo ${size}`} src={`/admin/dogs/${id}/photo?v=${encodeURIComponent(photoKey)}`} alt={`Photo of ${name}`} loading="lazy" />
+    : <span class={`dog-photo ${size} empty`} aria-hidden="true">{(name || '?').trim().charAt(0).toUpperCase()}</span>;
+
 const ClientRow = ({ r }: { r: any }) => (
   <a class="row" href={`/admin/clients/${r.id}`}>
+    <DogPhoto id={r.photo_dog} name={r.dogs || r.name} photoKey={r.photo_key} size="sm" />
     <span class="row-main"><strong>{r.dogs || '(no dog yet)'}</strong> <span class="muted">· {r.name}</span></span>
     <span class="row-sub"><Flags f={r} /><span class="muted small">{r.city}{r.city ? ' · ' : ''}{when(r.last_intake || r.created_at, false)}</span></span>
   </a>
@@ -123,16 +130,20 @@ const Answers = ({ a }: { a: Record<string, string> }) => (
   </div>
 );
 
-export const ClientPage = (p: { c: any; dogs: any[]; intakes: any[]; docs: any[]; saved?: boolean }) => {
+export const ClientPage = (p: { c: any; dogs: any[]; intakes: any[]; docs: any[]; saved?: boolean; photoError?: boolean }) => {
   const { c } = p;
   return (
     <Layout title={c.name}>
       <p class="crumbs"><a href="/admin/clients">← Clients</a></p>
       <div class="head">
-        <h1>{p.dogs.map((d) => d.name).join(' & ') || c.name} <span class="muted">· {c.name}</span></h1>
+        <div class="title-photos">
+          {p.dogs.map((d) => <DogPhoto id={d.id} name={d.name} photoKey={d.photo_key} size="md" />)}
+          <h1>{p.dogs.map((d) => d.name).join(' & ') || c.name} <span class="muted">· {c.name}</span></h1>
+        </div>
         <span class={`pill ${c.status}`}>{STATUS[c.status] || c.status}</span>
       </div>
       {p.saved && <p class="ok">Saved.</p>}
+      {p.photoError && <p class="warn">That photo couldn't be used. Please choose a JPEG, PNG or HEIC photo under 15 MB.</p>}
 
       <div class="grid">
         <section class="card">
@@ -164,8 +175,20 @@ export const ClientPage = (p: { c: any; dogs: any[]; intakes: any[]; docs: any[]
         const a = intake ? JSON.parse(intake.answers) : {};
         return (
           <section class="card">
-            <div class="head"><h2>{d.name}</h2><Flags f={{ ...d, rabies_docs: docs.filter((x) => x.kind === 'rabies').length }} /></div>
-            <p class="muted">{[d.breed_age, d.weight, d.sex, d.fixed === 'Yes' ? 'spayed/neutered' : d.fixed === 'No' ? 'intact' : ''].filter(Boolean).join(' · ')}</p>
+            <div class="dog-head">
+              <div class="dog-photo-spot">
+                <DogPhoto id={d.id} name={d.name} photoKey={d.photo_key} size="lg" />
+                <form method="post" action={`/admin/dogs/${d.id}/photo`} enctype="multipart/form-data" class="photo-form">
+                  <label class="btn small ghost">{d.photo_key ? 'Change photo' : 'Add photo'}
+                    <input type="file" name="photo" accept="image/*" class="visually-hidden" />
+                  </label>
+                </form>
+              </div>
+              <div class="dog-info">
+                <div class="head"><h2>{d.name}</h2><Flags f={{ ...d, rabies_docs: docs.filter((x) => x.kind === 'rabies').length }} /></div>
+                <p class="muted">{[d.breed_age, d.weight, d.sex, d.fixed === 'Yes' ? 'spayed/neutered' : d.fixed === 'No' ? 'intact' : ''].filter(Boolean).join(' · ')}</p>
+              </div>
+            </div>
             <form class="inline" method="post" action={`/admin/dogs/${d.id}/rabies`}>
               <label>Rabies vaccine good until <input type="date" name="rabies_expires" value={d.rabies_expires || ''} /></label>
               <button class="btn small ghost">Save</button>

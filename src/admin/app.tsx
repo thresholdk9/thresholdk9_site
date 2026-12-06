@@ -43,7 +43,9 @@ const CLIENT_ROWS = `
     max(CASE WHEN d.bite_history = 'Yes' THEN 'Yes' END) AS bite_history,
     max(CASE WHEN d.designation = 'Yes' THEN 'Yes' END) AS designation,
     (SELECT count(*) FROM documents x WHERE x.client_id = c.id AND x.kind = 'rabies') AS rabies_docs,
-    (SELECT max(created_at) FROM intakes i WHERE i.client_id = c.id) AS last_intake
+    (SELECT max(created_at) FROM intakes i WHERE i.client_id = c.id) AS last_intake,
+    (SELECT d3.id FROM dogs d3 WHERE d3.client_id = c.id AND d3.photo_key IS NOT NULL ORDER BY d3.id LIMIT 1) AS photo_dog,
+    (SELECT d3.photo_key FROM dogs d3 WHERE d3.client_id = c.id AND d3.photo_key IS NOT NULL ORDER BY d3.id LIMIT 1) AS photo_key
   FROM clients c LEFT JOIN dogs d ON d.client_id = c.id`;
 
 app.get('/admin/', async (c) => {
@@ -78,7 +80,7 @@ app.get('/admin/clients/:id', async (c) => {
     db.prepare('SELECT * FROM intakes WHERE client_id = ? ORDER BY id DESC').bind(id),
     db.prepare('SELECT * FROM documents WHERE client_id = ? ORDER BY id DESC').bind(id),
   ]);
-  return c.html(<ClientPage c={client} dogs={dogs.results} intakes={intakes.results} docs={docs.results} saved={c.req.query('saved') === '1'} />);
+  return c.html(<ClientPage c={client} dogs={dogs.results} intakes={intakes.results} docs={docs.results} saved={c.req.query('saved') === '1'} photoError={c.req.query('photo') === 'bad'} />);
 });
 
 app.post('/admin/clients/:id', async (c) => {
@@ -96,6 +98,32 @@ app.post('/admin/dogs/:id/rabies', async (c) => {
   const date = /^\d{4}-\d{2}-\d{2}$/.test(String(f.rabies_expires)) ? String(f.rabies_expires) : null;
   const dog: any = await c.env.DB.prepare('UPDATE dogs SET rabies_expires = ? WHERE id = ? RETURNING client_id').bind(date, id).first();
   return dog ? c.redirect(`/admin/clients/${dog.client_id}?saved=1`) : c.notFound();
+});
+
+// Dog photo. The browser shrinks it to about 1200px before uploading (src/assets/admin.js), so phone photos stay small.
+const MAX_PHOTO = 15 * 1024 * 1024;
+app.post('/admin/dogs/:id/photo', async (c) => {
+  const id = Number(c.req.param('id'));
+  const dog: any = await c.env.DB.prepare('SELECT client_id, photo_key FROM dogs WHERE id = ?').bind(id).first();
+  if (!dog) return c.notFound();
+  const f = await c.req.parseBody();
+  const file: any = f.photo;
+  if (!file || typeof file === 'string' || !file.size || file.size > MAX_PHOTO || !/^image\/(jpeg|png|webp|gif|heic|heif)$/.test(file.type)) {
+    return c.redirect(`/admin/clients/${dog.client_id}?photo=bad`);
+  }
+  const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' }[file.type] || 'img';
+  const key = `clients/${dog.client_id}/dog-${id}-photo-${Date.now()}.${ext}`;
+  await c.env.FILES.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: file.type } });
+  await c.env.DB.prepare('UPDATE dogs SET photo_key = ? WHERE id = ?').bind(key, id).run();
+  if (dog.photo_key) await c.env.FILES.delete(dog.photo_key);
+  return c.redirect(`/admin/clients/${dog.client_id}?saved=1`);
+});
+
+app.get('/admin/dogs/:id/photo', async (c) => {
+  const dog: any = await c.env.DB.prepare('SELECT photo_key FROM dogs WHERE id = ?').bind(Number(c.req.param('id'))).first();
+  const obj = dog?.photo_key && (await c.env.FILES.get(dog.photo_key));
+  if (!obj) return c.notFound();
+  return new Response(obj.body, { headers: { 'content-type': obj.httpMetadata?.contentType || 'image/jpeg', 'cache-control': 'private, max-age=86400' } });
 });
 
 // Stored files (signed agreements, rabies certificates) are only ever served to the logged-in admin.
