@@ -3,52 +3,17 @@
 // 2. Emails Stevie everything, with the rabies certificate and a signed copy of the agreement attached.
 // 3. Emails the client their signed copy (only works once the domain is verified in Resend).
 // 4. Adds a row to the Client Intake Google Sheet if SHEET_WEBHOOK_URL is set.
-// Nothing is stored on Cloudflare; the email and the Sheet are the records.
+// 5. Saves a client file in the admin (database + file storage) once those are connected.
+// The email to Stevie stays the primary record: if saving fails, the email still goes out.
 
 import { json, clean, verifyTurnstile } from './worker.js';
+import { saveIntake } from './db.js';
 
 const MAX_FILE = 8 * 1024 * 1024;
 const ACK_COUNT = 10;
 
-// [field, label, required, maxLength]
-const SECTIONS = [
-  ['The Handler', [
-    ['handler_name', 'Name', true, 120], ['email', 'Email', true, 200], ['phone', 'Phone', true, 40],
-    ['city', 'City', true, 80], ['zip', 'Zip', true, 12],
-    ['emergency_name', 'Emergency contact', true, 120], ['emergency_phone', 'Emergency contact phone', true, 40],
-    ['program', 'Looking for', true, 80],
-  ]],
-  ['I. The Raw Identity', [
-    ['dog_name', "Dog's name", true, 80], ['dog_breed_age', 'Breed & age', true, 160], ['dog_weight', 'Weight', false, 40],
-    ['dog_sex', 'Sex', false, 20], ['dog_fixed', 'Spayed/neutered', false, 10], ['dog_origin', 'Origin', false, 500],
-  ]],
-  ['II. The Biological Reality', [
-    ['medical', 'Medical baseline', false, 2000], ['handling', 'Handling sensitivities', false, 500],
-    ['vet', 'Primary vet', true, 200], ['emergency_vet', 'After-hours emergency vet', false, 200], ['rabies', 'Rabies', true, 80],
-  ]],
-  ['III. The Friction & Triggers', [
-    ['bite_history', 'Bite history (broken skin)', true, 10], ['bite_details', 'Bite details', false, 4000],
-    ['designation', 'Dangerous/nuisance designation', true, 10], ['designation_details', 'Designation details', false, 1000],
-    ['triggers', 'Triggers', false, 500], ['reactions', 'Reactions', false, 300],
-  ]],
-  ['IV. The Environmental Matrix', [
-    ['tools', 'Tools used', false, 500], ['commands', 'Reliable cues', false, 300],
-    ['household_adults', 'Adults in home', false, 20], ['household_children', 'Children (ages)', false, 200], ['other_pets', 'Other pets', false, 500],
-    ['yard', 'Yard', false, 300], ['fence_height', 'Fence height', false, 40], ['previous_training', 'Previous training', false, 3000],
-  ]],
-  ['V. The Human Anchor', [
-    ['breaking_point', 'Breaking point', true, 3000], ['goals', 'Top three goals', true, 3000], ['vision', 'Six-month vision', false, 3000],
-  ]],
-  ['VI. The Handler\'s Covenant', [
-    ['time_pledge', 'Minutes per day', true, 80], ['lifestyle_pledge', 'Lifestyle pledge', true, 10],
-  ]],
-  ['Agreement', [
-    ['agreement_version', 'Agreement version', true, 20], ['agree', 'Agreed to Client Service Agreement', true, 10],
-    ['signature', 'Signature (typed legal name)', true, 160], ['media_optout', 'Declined marketing photos/video', false, 10],
-  ]],
-];
+import { SECTIONS, MULTI } from './intake-fields.js';
 
-const MULTI = new Set(['triggers', 'reactions', 'tools', 'commands', 'yard']);
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -129,6 +94,13 @@ export async function handleIntake(request, env) {
   const safeName = (d.dog_name + '-' + d.handler_name).replace(/[^A-Za-z0-9]+/g, '-').slice(0, 60);
   const agreementAttachment = { filename: `TK9-Agreement-${safeName}.html`, content: toBase64(new TextEncoder().encode(agreementHtml)) };
 
+  let clientId = null;
+  try {
+    clientId = await saveIntake(env, d, { signedAt, ip, agreementHtml, file: hasFile ? file : null });
+  } catch (err) {
+    console.error('intake not saved to admin', String(err).slice(0, 500));
+  }
+
   const text = [
     `New client intake: ${d.dog_name} (${d.handler_name})`,
     d.bite_history === 'Yes' ? '*** BITE HISTORY REPORTED ***' : '',
@@ -139,6 +111,7 @@ export async function handleIntake(request, env) {
     `Signed: ${signedAt} UTC from IP ${ip || 'unknown'}`,
     '',
     `Attached: signed agreement${hasFile ? ' and rabies certificate' : ' (no rabies certificate uploaded)'}.`,
+    clientId ? `Client file: ${new URL('/admin/clients/' + clientId, request.url).href}` : '',
     'Reply to this email to reach the client directly.',
   ].filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n');
 

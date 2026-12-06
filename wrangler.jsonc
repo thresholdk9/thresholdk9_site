@@ -15,5 +15,8 @@
     // and can only go to the Resend account's own address (MAIL_TO above).
     "MAIL_FROM": "Threshold K9 Website <onboarding@resend.dev>"
   },
+  // Client files for the admin. Cloudflare creates these automatically on the first deploy that includes them.
+  "d1_databases": [{ "binding": "DB", "database_name": "thresholdk9-db" }],
+  "r2_buckets": [{ "binding": "FILES" }],
   "observability": { "enabled": true }
 }

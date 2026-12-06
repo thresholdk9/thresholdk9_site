@@ -5,9 +5,12 @@
 //   RESEND_API_KEY    secret. Without it the contact form reports "not set up yet" and shows the email address.
 //   TURNSTILE_SECRET  secret. Without it the Cloudflare test key is used (accepts the test widget only).
 //   SHEET_WEBHOOK_URL optional secret. Google Apps Script web app URL; each intake is added as a row.
+//   ADMIN_PASSWORD    secret. Stevie's login for /admin.
 //   MAIL_TO / MAIL_FROM are plain vars set in wrangler.jsonc.
+// Bindings: DB (D1 database) and FILES (R2 storage) hold the client files for the admin.
 
 import { handleIntake } from './intake.js';
+import admin from './admin/app.tsx';
 
 const TURNSTILE_TEST_SECRET = '1x0000000000000000000000000000000AA';
 
@@ -17,8 +20,9 @@ export const json = (body, status = 200) =>
 const routes = { '/api/contact': (req, env) => handleContact(req, env), '/api/intake': (req, env) => handleIntake(req, env) };
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === '/admin' || url.pathname.startsWith('/admin/')) return admin.fetch(request, env, ctx);
     const route = routes[url.pathname];
     if (route) {
       if (request.method !== 'POST') return json({ ok: false, error: 'method' }, 405);

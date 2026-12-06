@@ -5,5 +5,13 @@
     "build": "node build.js",
     "preview": "node build.js && npx --yes serve dist",
     "deploy": "node build.js && npx --yes wrangler@4 deploy"
+  },
+  "dependencies": {
+    "hono": "^4.13.23"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261203.1",
+    "typescript": "^5.9.3",
+    "wrangler": "^4.171.0"
   }
 }

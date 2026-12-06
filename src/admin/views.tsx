@@ -1,0 +1,184 @@
+/** @jsxImportSource hono/jsx */
+// Admin pages (server-rendered HTML; no app to install). Styles: src/assets/admin.css.
+import { SECTIONS } from '../intake-fields.js';
+
+const TZ = 'America/Denver';
+// D1 stores UTC as "YYYY-MM-DD HH:MM:SS"; show it in Colorado time.
+export const when = (utc: string, withTime = true) => {
+  if (!utc) return '';
+  const d = new Date(utc.replace(' ', 'T') + 'Z');
+  return d.toLocaleString('en-US', withTime
+    ? { timeZone: TZ, month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }
+    : { timeZone: TZ, month: 'short', day: 'numeric', year: 'numeric' });
+};
+
+const STATUS: Record<string, string> = { new: 'New intake', active: 'Active client', past: 'Past client' };
+
+export function Layout(p: { title: string; children: any; bare?: boolean }) {
+  return (
+    <html lang="en">
+      <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="robots" content="noindex,nofollow" />
+        <title>{p.title} · Threshold K9 Admin</title>
+        <link rel="icon" href="/assets/img/favicon.png" />
+        <link rel="stylesheet" href="/assets/admin.css" />
+      </head>
+      <body>
+        {!p.bare && (
+          <header class="top">
+            <a class="brand" href="/admin">Threshold K9 <span>Admin</span></a>
+            <nav>
+              <a href="/admin">Home</a>
+              <a href="/admin/clients">Clients</a>
+              <a href="/" target="_blank" rel="noopener">Website</a>
+              <form method="post" action="/admin/logout"><button class="link">Log out</button></form>
+            </nav>
+          </header>
+        )}
+        <main class="wrap">{p.children}</main>
+      </body>
+    </html>
+  );
+}
+
+export const LoginPage = (p: { error?: string; configured: boolean }) => (
+  <Layout title="Log in" bare>
+    <form class="card login" method="post" action="/admin/login">
+      <h1>Threshold K9 Admin</h1>
+      {!p.configured && <p class="warn">The admin password hasn't been set up yet (ADMIN_PASSWORD secret in Cloudflare).</p>}
+      {p.error && <p class="warn">{p.error}</p>}
+      <label>Password <input type="password" name="password" autocomplete="current-password" autofocus required /></label>
+      <button class="btn">Log in</button>
+      <p class="muted small">You'll stay logged in on this device for 30 days.</p>
+    </form>
+  </Layout>
+);
+
+export const NotReady = () => (
+  <Layout title="Almost ready">
+    <div class="card"><h1>Almost ready</h1>
+      <p>The admin is installed, but its database and file storage aren't connected yet. Once they are, every new intake will show up here automatically.</p></div>
+  </Layout>
+);
+
+type Flagged = { bite_history?: string; designation?: string; rabies_docs?: number };
+const Flags = ({ f }: { f: Flagged }) => (f.bite_history !== 'Yes' && f.designation !== 'Yes' && f.rabies_docs !== 0) ? null : (
+  <span class="flags">
+    {f.bite_history === 'Yes' && <span class="pill red">Bite history</span>}
+    {f.designation === 'Yes' && <span class="pill red">Dangerous/nuisance designation</span>}
+    {f.rabies_docs === 0 && <span class="pill amber">No rabies certificate</span>}
+  </span>
+);
+
+const ClientRow = ({ r }: { r: any }) => (
+  <a class="row" href={`/admin/clients/${r.id}`}>
+    <span class="row-main"><strong>{r.dogs || '(no dog yet)'}</strong> <span class="muted">· {r.name}</span></span>
+    <span class="row-sub"><Flags f={r} /><span class="muted small">{r.city}{r.city ? ' · ' : ''}{when(r.last_intake || r.created_at, false)}</span></span>
+  </a>
+);
+
+export const Dashboard = (p: { fresh: any[]; counts: Record<string, number> }) => (
+  <Layout title="Home">
+    <h1>Hi Stevie</h1>
+    <div class="stats">
+      <a class="stat" href="/admin/clients?status=new"><b>{p.counts.new || 0}</b> new intakes</a>
+      <a class="stat" href="/admin/clients?status=active"><b>{p.counts.active || 0}</b> active clients</a>
+      <a class="stat" href="/admin/clients?status=past"><b>{p.counts.past || 0}</b> past clients</a>
+    </div>
+    <section class="card">
+      <h2>New intakes to review</h2>
+      {p.fresh.length ? <div class="rows">{p.fresh.map((r) => <ClientRow r={r} />)}</div>
+        : <p class="muted">Nothing new. New intakes from the website appear here automatically.</p>}
+    </section>
+  </Layout>
+);
+
+export const ClientsList = (p: { rows: any[]; q: string; status: string }) => (
+  <Layout title="Clients">
+    <h1>Clients</h1>
+    <form class="filters" method="get">
+      <input type="search" name="q" value={p.q} placeholder="Search name, dog, email, phone" />
+      <select name="status">
+        <option value="" selected={!p.status}>All</option>
+        {Object.entries(STATUS).map(([v, l]) => <option value={v} selected={p.status === v}>{l}</option>)}
+      </select>
+      <button class="btn small">Search</button>
+    </form>
+    <section class="card">
+      {p.rows.length ? <div class="rows">{p.rows.map((r) => <ClientRow r={r} />)}</div> : <p class="muted">No clients found.</p>}
+    </section>
+  </Layout>
+);
+
+const Answers = ({ a }: { a: Record<string, string> }) => (
+  <div class="answers">
+    {SECTIONS.filter(([title]) => title !== 'The Handler' && title !== 'Agreement').map(([title, fields]: any) => (
+      <details open={title.startsWith('III') || title.startsWith('V.')}>
+        <summary>{title}</summary>
+        <dl>{fields.filter(([k]: any) => a[k]).map(([k, label]: any) => (<><dt>{label}</dt><dd>{a[k]}</dd></>))}</dl>
+      </details>
+    ))}
+  </div>
+);
+
+export const ClientPage = (p: { c: any; dogs: any[]; intakes: any[]; docs: any[]; saved?: boolean }) => {
+  const { c } = p;
+  return (
+    <Layout title={c.name}>
+      <p class="crumbs"><a href="/admin/clients">← Clients</a></p>
+      <div class="head">
+        <h1>{p.dogs.map((d) => d.name).join(' & ') || c.name} <span class="muted">· {c.name}</span></h1>
+        <span class={`pill ${c.status}`}>{STATUS[c.status] || c.status}</span>
+      </div>
+      {p.saved && <p class="ok">Saved.</p>}
+
+      <div class="grid">
+        <section class="card">
+          <h2>Contact</h2>
+          <dl class="tight">
+            <dt>Email</dt><dd><a href={`mailto:${c.email}`}>{c.email}</a></dd>
+            <dt>Phone</dt><dd><a href={`tel:${(c.phone || '').replace(/[^\d+]/g, '')}`}>{c.phone}</a> · <a href={`sms:${(c.phone || '').replace(/[^\d+]/g, '')}`}>text</a></dd>
+            <dt>Area</dt><dd>{c.city} {c.zip}</dd>
+            <dt>Emergency</dt><dd>{c.emergency_name} · <a href={`tel:${(c.emergency_phone || '').replace(/[^\d+]/g, '')}`}>{c.emergency_phone}</a></dd>
+            <dt>Client since</dt><dd>{when(c.created_at, false)}</dd>
+          </dl>
+        </section>
+
+        <section class="card">
+          <h2>Status &amp; private notes</h2>
+          <form method="post" action={`/admin/clients/${c.id}`}>
+            <label>Status
+              <select name="status">{Object.entries(STATUS).map(([v, l]) => <option value={v} selected={c.status === v}>{l}</option>)}</select>
+            </label>
+            <label>Notes (only you see these)<textarea name="notes" rows={4}>{c.notes || ''}</textarea></label>
+            <button class="btn small">Save</button>
+          </form>
+        </section>
+      </div>
+
+      {p.dogs.map((d) => {
+        const docs = p.docs.filter((x) => x.dog_id === d.id);
+        const intake = p.intakes.find((i) => i.dog_id === d.id);
+        const a = intake ? JSON.parse(intake.answers) : {};
+        return (
+          <section class="card">
+            <div class="head"><h2>{d.name}</h2><Flags f={{ ...d, rabies_docs: docs.filter((x) => x.kind === 'rabies').length }} /></div>
+            <p class="muted">{[d.breed_age, d.weight, d.sex, d.fixed === 'Yes' ? 'spayed/neutered' : d.fixed === 'No' ? 'intact' : ''].filter(Boolean).join(' · ')}</p>
+            <form class="inline" method="post" action={`/admin/dogs/${d.id}/rabies`}>
+              <label>Rabies vaccine good until <input type="date" name="rabies_expires" value={d.rabies_expires || ''} /></label>
+              <button class="btn small ghost">Save</button>
+            </form>
+            <h3>Documents</h3>
+            <ul class="docs">{docs.map((x) => <li><a href={`/admin/files/${x.id}`} target="_blank" rel="noopener">{x.label}</a> <span class="muted small">{when(x.created_at, false)}</span></li>)}</ul>
+            {intake && <>
+              <h3>Intake answers <span class="muted small">submitted {when(intake.created_at)} · agreement v{intake.agreement_version} signed by {a.signature}{a.media_optout === 'Yes' ? ' · declined marketing photos' : ''}</span></h3>
+              <Answers a={a} />
+            </>}
+          </section>
+        );
+      })}
+    </Layout>
+  );
+};
