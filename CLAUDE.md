@@ -52,5 +52,6 @@ Static marketing site for Threshold K9 LLC (Stevie Rossi, dog training, Longmont
 - Claudia is learning this stack. When something is done differently from her other sites (or from an earlier step), say so and explain why before asking her to do it.
 
 - Show changes with screenshots (desktop and phone) before moving them to `main`.
+  - Exception (Claudia, Dec 6): small wording, contact-detail and settings changes she asked for go straight to `main`; show the screenshots after. New features, layout changes and anything client-facing she hasn't seen still get screenshots and a yes first.
 - Photos: Claudia supplies full-size images through Google Drive folders shared by link. Convert them to `.webp` at about 1400px wide.
 - Never show the EIN anywhere on the site.
