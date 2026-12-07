@@ -22,7 +22,7 @@ Static marketing site for Threshold K9 LLC (Stevie Rossi, dog training, Longmont
 - [x] §2 Square API part (Nov 16, via Square connector): services = Threshold Evaluation ($275, 90 min, bookable), Prepaid Evaluation + Package Session (hidden), 60-min buffers; old items archived; 4 payment links in `site.json` → `payLinks`; hours set; 808 phone removed.
   - Payment links' `redirect_url` → real domain (done Dec 6).
 - [ ] §2 dashboard-only part (Claudia). Verified via API Dec 5: prepayment, booking settings (24h notice, 60-day window, customer location), cancellation text, Text Us all done.
-  - STILL TO DO: (2) "Prepaid" price display on Prepaid Evaluation + Package Session (not visible via API; Claudia to check), (3) Stevie's bookable availability = Tue/Fri/Sat/Sun 11:30–5, Mon/Wed/Thu 1–2:30 (not visible via API), (8) paste the two embed codes.
+  - STILL TO DO: (2) "Prepaid" price display on Prepaid Evaluation + Package Session (not visible via API; Claudia to check), (8) paste the two embed codes. Bookable availability done (Claudia, Dec 7).
   - Cloudflare full connector (https://mcp.cloudflare.com/mcp, Stevie's login) still not loaded as of Dec 5.
 - [x] 3.1 / 3.3 / 3.4 / 3.5 built Dec 5: `/start/` (two doors), `/intake/` (placeholder until 3.2), `/book-evaluation/` (Option 1 embed spot + Eval+bundle links), `/client-booking/` (embed spot). `bookUrl` → `/start/`; Purchase buttons → `/start/`. Pages with `"noindex": true` are hidden from search and the sitemap.
   - Paste embed codes where the `SQUARE ... EMBED CODE GOES HERE` comments are.

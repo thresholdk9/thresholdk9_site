@@ -117,8 +117,3 @@ finished plans and her edits.
 - Never recommend aversive tools (prong/pinch collars, e-collars).
 - Tone: direct, literal, structured, mechanics first, nervous-system language. No filler. Plain names for wins
   (not dramatic titles).
-
-## Open questions for Stevie
-
-- Her session sheet says "The Ledger: confirm **Field Notes will hit their inbox within 48 hours**." That
-  conflicts with Field Notes staying private. Does she mean the Integration Plan?
