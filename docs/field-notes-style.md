@@ -53,9 +53,9 @@ Built Dec 6, 2026 from: Stevie's 6 sample dog files, her "TK9 1-Hour Evaluation 
 | GL | Gentle Leader |
 | MZ | Muzzle |
 | SL | Slip Lead |
-| **Unconfirmed (ask Stevie)** | |
-| OR | Probably "Out of the Road" cue |
-| O-S-O | Seen once ("Stay w/ O-S-O"); maybe a typo for O-O-S |
+| **Typos to correct when drafting** (confirmed by Stevie, Dec 7) | |
+| OR | Slip for OLR (On-Leash Reactivity) |
+| O-S-O | Slip for O-O-S (Out of Sight) |
 
 Text shorthand: w/, w/o, b4, 4 (for), ppl, &, @, yrds, m/mins, sec, 1/2 (= about 50% reliable).
 Arrows (→, ↳) = sequence or progression. Tally marks = live counts during a drill.
@@ -84,11 +84,15 @@ Checkmarks ✓ to ✓✓✓✓ = cue strength (1 = needs work, 4 = strong). **Ne
 ## Integration Plan (client homework)
 
 1. The Weekly Intention: one sentence.
-2. Data table: the Field Notes Integration table + SHADOW/VEIL column ("Shadow: … Veil: …"), then the fixed
+2. Integration Data Table, with exactly these four column headers (no extra columns, no "The Why"):
+   `CUE/BEHAVIOR` | `3D FOCUS (Dist, Dur, Distract)` | `GOAL MARKER / CRITERIA` | `SHADOW/VEIL`.
+   Rows come from the Field Notes Integration table; SHADOW/VEIL is written "Shadow: … Veil: …". Then the fixed
    Shadow/Veil definitions (verbatim below).
 3. The Protocol (How-To): numbered/bulleted steps per row, from her protocol library, using this dog's cues
    and numbers.
 4. The Forward Path: next session, resources, optional one-line North Star.
+
+No "10% version" section: Stevie covers that in person with the client.
 
 > The Shadow: The dog is on the edge of the threshold. Tension is rising, and reactivity is imminent. If you see
 > the shadow, you have already pushed too far. Increase distance, reset your own energy, and allow them to return
@@ -116,9 +120,5 @@ finished plans and her edits.
 
 ## Open questions for Stevie
 
-- OR and O-S-O: what do they mean?
-- "The Why" column (used once): keep it as an option, or drop it?
-- Her session sheet ends with "The Covenant: the exact homework and **the 10% version for bad brain days**."
-  Should the Integration Plan have a "10% version" section? (None of the sample plans have one.)
-- Her session sheet also says "The Ledger: confirm **Field Notes will hit their inbox within 48 hours**." That
+- Her session sheet says "The Ledger: confirm **Field Notes will hit their inbox within 48 hours**." That
   conflicts with Field Notes staying private. Does she mean the Integration Plan?
