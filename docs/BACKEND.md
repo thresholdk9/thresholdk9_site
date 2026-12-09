@@ -30,9 +30,10 @@ Drafting rules for Stevie's notes and plans: `docs/field-notes-style.md`.
 
 ## Phase 1, remaining, in build order
 
-1. **Client admin basics** (no waiting)
-   - Add a client and dog by hand, edit contact details, remove a test or duplicate client.
-   - Optional: import Stevie's existing customers from Square in one go.
+1. **Client admin basics** (live Dec 9: `src/admin/clients.tsx`)
+   - Add a client and dog by hand, edit contact and dog details, add or remove a dog, remove a test or duplicate client.
+   - Removing a client deletes its files; its Square packages and bookings go back to the unmatched lists.
+   - No Square customer import (decided Dec 9: not needed).
 2. **Private Client Pages** (no waiting)
    - One secret link per client (like Krazy Island's Private Buyer Pages): dog photo, published Integration Plans,
      next session (from Square), sessions left (once the tracker exists), signed agreement copy.
