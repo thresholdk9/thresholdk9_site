@@ -1,0 +1,26 @@
+/* Client copy of an Integration Plan: light and printable (Save as PDF). */
+:root { --ink: #1d1426; --muted: #5c5566; --line: #ddd3e8; --accent: #6b2fa0; --tint: #f6f1fb; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: var(--ink); font: 15px/1.55 "Helvetica Neue", Arial, system-ui, sans-serif; }
+.plan { max-width: 900px; margin: 0 auto; padding: 1.5rem 16px 3rem; }
+header { border-bottom: 3px solid var(--accent); padding-bottom: .75rem; margin-bottom: 1.25rem; }
+.brand { margin: 0; letter-spacing: .25em; font-weight: 700; font-size: .8rem; color: var(--accent); }
+h1 { margin: .2rem 0; font-size: 1.8rem; }
+.meta { margin: 0; color: var(--muted); }
+h2 { font-size: 1.05rem; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); margin: 1.5rem 0 .5rem; }
+h3 { font-size: 1rem; margin: 1rem 0 .25rem; }
+.intention { font-size: 1.15rem; font-weight: 600; margin: 0; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th, td { border: 1px solid var(--line); padding: .5rem .6rem; text-align: left; vertical-align: top; }
+th { background: var(--tint); font-size: .75rem; letter-spacing: .04em; }
+td p { margin: 0 0 .35rem; }
+.defs { background: var(--tint); border-left: 4px solid var(--accent); padding: .6rem .9rem; margin-top: .75rem; font-size: .9rem; }
+.defs p { margin: .3rem 0; }
+ol { margin: .25rem 0 0; padding-left: 1.3rem; }
+li { margin: .2rem 0; }
+.north { font-style: italic; }
+footer { margin-top: 2rem; padding-top: .75rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .8rem; }
+.noprint { text-align: right; margin: 0 0 .5rem; }
+.noprint button { font: inherit; background: var(--accent); color: #fff; border: 0; border-radius: 999px; padding: .5rem 1.1rem; cursor: pointer; }
+@media (max-width: 640px) { table, thead, tbody, tr, th, td { display: block; } thead { display: none; } tr { border: 1px solid var(--line); margin-bottom: .75rem; } td { border: 0; border-bottom: 1px solid var(--line); } }
+@media print { .noprint { display: none; } .plan { padding: 0; max-width: none; } h2 { break-after: avoid; } tr, .protocol { break-inside: avoid; } }

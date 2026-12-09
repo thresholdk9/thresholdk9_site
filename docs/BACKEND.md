@@ -1,6 +1,6 @@
 # Threshold K9 backend: plan and status
 
-Started Dec 6, 2026. Updated Dec 7.
+Started Dec 6, 2026. Updated Dec 9.
 Model: Claudia's `krazy-island-site` (Hono on Cloudflare Workers, D1 database, R2 files, Resend, Square, Claude API),
 adapted to deploy through Cloudflare Workers Builds. Admin lives at `/admin` on the same site.
 Drafting rules for Stevie's notes and plans: `docs/field-notes-style.md`.
@@ -25,7 +25,7 @@ Drafting rules for Stevie's notes and plans: `docs/field-notes-style.md`.
 | Add / edit / remove clients by hand (existing clients who never did the website intake) | 🔜 Next |
 | Private Client Pages (secret link per client) | 🔜 Next |
 | Rabies expiry reminders | 🔜 Next |
-| Field Notes → Integration Plan (AI drafting) | ⏳ Waiting on an AI account for Stevie |
+| Field Notes → Integration Plan (AI drafting), first version | 🧪 Built Dec 9, waiting for Claudia's OK to go live |
 | Package tracker (sessions used/left, 12-month expiry, auto-credited from Square) | ⏳ Waiting on a Square developer app for Stevie |
 
 ## Phase 1, remaining, in build order
@@ -39,17 +39,20 @@ Drafting rules for Stevie's notes and plans: `docs/field-notes-style.md`.
    - Never shows Field Notes or Stevie's private notes.
 3. **Rabies expiry reminders** (no waiting)
    - Flag on the dashboard 30 days before the "good until" date; optional reminder email to the client.
-4. **Field Notes → Integration Plan** (needs an AI account, see "Waiting on")
-   - **Field Notes form** in the admin, per dog and session, matching her template.
-   - **Quick input:** type notes, record a voice memo, upload a session audio file, or **photograph handwritten
-     pages** (her raw sheets and legal-pad notes). The backend drafts the Field Notes using her shorthand.
-   - **Draft homework** button: builds the Integration Plan from the Field Notes (Weekly Intention, data table with
-     Shadow/Veil, Protocol steps from her library, Forward Path).
-   - **Protocol + Shadow/Veil library**, seeded from her 6 sample dogs (written generically), grows from her edits.
-   - **Learns from her edits:** draft vs. final are saved; her finished plans become the examples for the next draft.
-   - **Carry-forward:** next session's Field Notes start with last time's "audit" list and show the last plan alongside.
-   - **Publish:** plan appears on the Client Page + "Your Integration Plan is ready" email (link + PDF).
-   - Dashboard reminder if a session has no published plan after 48 hours (if she wants it).
+4. **Field Notes → Integration Plan** (first version built Dec 9: `src/admin/sessions.tsx`, `src/notes-ai.js`)
+   - Done: session per dog (details, typed/dictated notes, photos of handwritten pages) → **Draft Field Notes** →
+     edit → **Draft Integration Plan** (four fixed columns + Shadow/Veil, Protocol per row, Forward Path) → edit →
+     printable client copy (Save as PDF). Draft and final both saved; her "finished" notes/plans are the examples
+     for later drafts. Last session's notes feed the next draft (carry-forward). "No homework this session" option.
+   - AI: Claude Opus 5.5 on **Stevie's own Anthropic account** (`ANTHROPIC_API_KEY` secret, added Dec 9), about
+     10–12¢ per draft, so 20–25¢ per session. Each session page shows what its drafts cost. Photos go to Claude's
+     Files API once (kept 90 days there). Prompt = `docs/field-notes-style.md`, so editing that file changes the drafts.
+   - Voice memos: use the phone keyboard's microphone in the notes box (Claude can't take audio files directly).
+   - Still to do:
+     - **Publish:** plan appears on the Client Page + "Your Integration Plan is ready" email (link + PDF). Needs item 2.
+     - **Protocol + Shadow/Veil library**, seeded from her 6 sample dogs (written generically), grows from her edits.
+       (For now her finished plans serve as the examples.)
+     - Dashboard reminder if a session has no published plan after 48 hours (if she wants it).
 5. **Package tracker** (needs a Square developer app, see "Waiting on")
    - Square purchase → package credited automatically (6 or 12 sessions, expires 12 months after purchase).
    - Package Session booked → session counted; alert Stevie if the client has none left.
@@ -59,7 +62,6 @@ Drafting rules for Stevie's notes and plans: `docs/field-notes-style.md`.
 
 | What | Who | Why |
 |---|---|---|
-| Anthropic (Claude API) account for Stevie with a card on file; key saved as a Cloudflare secret | Claudia / Stevie | Drafting Field Notes and plans. Same setup as Krazy Island; a few cents per plan. (Cloudflare's free built-in AI is the fallback; weaker drafts.) |
 | Square developer app for Stevie: access token, location ID, webhook signature key | Claudia | Package tracker and Client Page "next session". Same steps as Krazy Island's README step C. |
 
 ## Phase 2 (Claudia's list, Dec 6)

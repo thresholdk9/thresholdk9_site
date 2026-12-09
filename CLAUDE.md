@@ -38,7 +38,8 @@ Static marketing site for Threshold K9 LLC (Stevie Rossi, dog training, Longmont
   - Dec 9: Cloudflare Web Analytics on (automatic setup; beacon injected at the edge, only for browser requests, so it isn't in the repo). Google Search Console: Domain property verified, sitemap submitted (use the full URL https://thresholdk9llc.com/sitemap.xml for a Domain property).
   - Left: Google Business Profile (service-area, hidden address, category "Dog trainer"; Stevie's login).
 - [x] Backend phase 1 start live Dec 6 (see `docs/BACKEND.md`): `/admin` login (`ADMIN_PASSWORD` secret), client + dog files from intakes, document storage, dog photos. D1 `thresholdk9-db` and R2 `thresholdk9-site-files` were auto-created by the build (needed D1 Edit on the build token and R2 enabled on the account).
-  - Next in phase 1: Field Notes → Homework (waiting on: Claude API account for Stevie, Gemini/Gem export), package tracker, Private Client Pages.
+  - Dec 9: Field Notes → Integration Plan first version built (`src/admin/sessions.tsx`, `src/notes-ai.js`; details in `docs/BACKEND.md` item 4). Stevie's own Anthropic Console account; key is the `ANTHROPIC_API_KEY` secret in Cloudflare. Local testing: `.dev.vars` points `ANTHROPIC_BASE_URL` at a stand-in server so no real calls are made.
+  - Next in phase 1: client admin basics, Private Client Pages (then plans publish to clients), rabies reminders, package tracker.
 
 ## Secrets and settings
 

@@ -1,6 +1,7 @@
 /** @jsxImportSource hono/jsx */
 // Admin pages (server-rendered HTML; no app to install). Styles: src/assets/admin.css.
 import { SECTIONS } from '../intake-fields.js';
+import { DogSessions } from './sessions';
 
 const TZ = 'America/Denver';
 // D1 stores UTC as "YYYY-MM-DD HH:MM:SS"; show it in Colorado time.
@@ -130,7 +131,7 @@ const Answers = ({ a }: { a: Record<string, string> }) => (
   </div>
 );
 
-export const ClientPage = (p: { c: any; dogs: any[]; intakes: any[]; docs: any[]; saved?: boolean; photoError?: boolean }) => {
+export const ClientPage = (p: { c: any; dogs: any[]; intakes: any[]; docs: any[]; sessions?: any[]; saved?: boolean; photoError?: boolean }) => {
   const { c } = p;
   return (
     <Layout title={c.name}>
@@ -189,6 +190,7 @@ export const ClientPage = (p: { c: any; dogs: any[]; intakes: any[]; docs: any[]
                 <p class="muted">{[d.breed_age, d.weight, d.sex, d.fixed === 'Yes' ? 'spayed/neutered' : d.fixed === 'No' ? 'intact' : ''].filter(Boolean).join(' · ')}</p>
               </div>
             </div>
+            <DogSessions dog={d} sessions={(p.sessions || []).filter((s) => s.dog_id === d.id)} />
             <form class="inline" method="post" action={`/admin/dogs/${d.id}/rabies`}>
               <label>Rabies vaccine good until <input type="date" name="rabies_expires" value={d.rabies_expires || ''} /></label>
               <button class="btn small ghost">Save</button>

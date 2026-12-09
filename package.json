@@ -7,6 +7,7 @@
     "deploy": "node build.js && npx --yes wrangler@4 deploy"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
     "hono": "^4.13.23"
   },
   "devDependencies": {

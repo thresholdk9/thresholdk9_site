@@ -18,5 +18,7 @@
   // Client files for the admin. Cloudflare creates these automatically on the first deploy that includes them.
   "d1_databases": [{ "binding": "DB", "database_name": "thresholdk9-db" }],
   "r2_buckets": [{ "binding": "FILES" }],
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Lets the Worker read docs/field-notes-style.md as text: the style guide is the AI drafting prompt, so it has one home.
+  "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": true }]
 }

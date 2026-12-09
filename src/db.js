@@ -56,6 +56,39 @@ const MIGRATIONS = [
   ],
   // 2: a photo for each dog (Dec 2026)
   [`ALTER TABLE dogs ADD COLUMN photo_key TEXT`],
+  // 3: training sessions: Field Notes (private to Stevie) and the Integration Plan (client homework) (Dec 2026)
+  [
+    `CREATE TABLE sessions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      client_id INTEGER NOT NULL REFERENCES clients(id),
+      dog_id INTEGER NOT NULL REFERENCES dogs(id),
+      session_no INTEGER, session_date TEXT, session_time TEXT, location TEXT, handler TEXT,
+      raw_notes TEXT,                        -- what Stevie typed, dictated or pasted (photos are in session_pages)
+      notes TEXT,                            -- Field Notes as Stevie last saved them (private, never shown to clients)
+      notes_ai TEXT,                         -- the AI's last draft, kept so finished notes can be compared with it
+      notes_status TEXT NOT NULL DEFAULT 'none',  -- none | draft | final
+      plan TEXT,                             -- Integration Plan JSON as Stevie last saved it
+      plan_ai TEXT,                          -- the AI's last draft (JSON)
+      plan_status TEXT NOT NULL DEFAULT 'none',   -- none | draft | final | skip (homework is optional)
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`,
+    `CREATE INDEX sessions_dog ON sessions (dog_id)`,
+    `CREATE TABLE session_pages (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      session_id INTEGER NOT NULL REFERENCES sessions(id),
+      r2_key TEXT NOT NULL, content_type TEXT, size INTEGER NOT NULL DEFAULT 0,
+      ai_file_id TEXT, ai_uploaded_at TEXT,  -- copy held by the Claude Files API (expires after 90 days; re-sent when needed)
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`,
+    `CREATE INDEX session_pages_session ON session_pages (session_id)`,
+    `CREATE TABLE ai_calls (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      session_id INTEGER, kind TEXT NOT NULL, model TEXT,
+      input_tokens INTEGER, output_tokens INTEGER, cost_cents REAL, seconds REAL, ok INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`,
+  ],
 ];
 
 let schemaReady = false;

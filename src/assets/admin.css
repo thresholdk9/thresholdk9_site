@@ -97,3 +97,35 @@ dl.tight dd { margin: 0; overflow-wrap: anywhere; }
 .dog-photo.md { width: 72px; height: 72px; border-radius: 16px; font-size: 1.8rem; }
 .title-photos { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
 .title-photos h1 { margin: 0; }
+
+/* Training sessions: Field Notes and Integration Plan */
+.hint { display: block; font-size: .8rem; color: var(--steel); opacity: .85; margin-top: .1rem; }
+.fields-2, .fields-3, .fields-4 { display: grid; gap: 0 .75rem; grid-template-columns: 1fr; }
+@media (min-width: 640px) { .fields-2 { grid-template-columns: 1fr 1fr; } .fields-3 { grid-template-columns: 1fr 1fr 1fr; } .fields-4 { grid-template-columns: 6rem 1fr 1fr 1.5fr; } }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0; }
+.actions form { margin: 0; }
+.ai-form { margin: .75rem 0 0; }
+.btn[disabled] { opacity: .45; cursor: not-allowed; }
+.btn.busy { opacity: .8; cursor: progress; }
+details.card > summary { cursor: pointer; list-style: none; }
+details.card > summary::-webkit-details-marker { display: none; }
+details.card > summary h2 { display: inline; }
+details.card > summary::after { content: "Show"; float: right; color: var(--steel); font-size: .85rem; }
+details.card[open] > summary::after { content: "Hide"; }
+details.card[open] > summary { margin-bottom: .75rem; }
+.prev summary { color: var(--lilac); font-weight: 600; }
+.notes-edit { font: 15px/1.55 ui-monospace, "SF Mono", Menlo, Consolas, monospace; min-height: 24rem; }
+pre.notes-view { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--silver); margin: .75rem 0 0; }
+.pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: .75rem; margin-bottom: .75rem; }
+.pages figure { margin: 0; text-align: center; }
+.pages img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); display: block; }
+.pages form { margin: .2rem 0 0; }
+.shrink-form.auto label.btn { margin: 0; }
+.plan-row { border: 1px solid var(--line); border-radius: 12px; padding: .9rem .9rem .5rem; margin: 0 0 .75rem; background: var(--panel-2); }
+.plan-row textarea { min-height: 3.2rem; }
+.remove-row { color: var(--steel); }
+.foot-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; margin-top: .5rem; }
+.foot-row form { margin: 0; }
+.danger { color: var(--red) !important; }
+.card h3:first-child, .head h3 { margin: 0; }
+.card .head + .rows, .card .head + p { margin-top: .25rem; }

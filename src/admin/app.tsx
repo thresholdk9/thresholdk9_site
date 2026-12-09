@@ -4,8 +4,9 @@ import { Hono } from 'hono';
 import { ensureSchema } from '../db.js';
 import { checkPassword, endSession, isAdmin, startSession } from './auth.js';
 import { ClientPage, ClientsList, Dashboard, LoginPage, NotReady } from './views';
+import sessions from './sessions';
 
-type Env = { DB: D1Database; FILES: R2Bucket; ADMIN_PASSWORD?: string; SESSION_SECRET?: string };
+type Env = { DB: D1Database; FILES: R2Bucket; ADMIN_PASSWORD?: string; SESSION_SECRET?: string; ANTHROPIC_API_KEY?: string; ANTHROPIC_BASE_URL?: string };
 const app = new Hono<{ Bindings: Env }>();
 
 app.use('/admin/*', async (c, next) => {
@@ -75,12 +76,13 @@ app.get('/admin/clients/:id', async (c) => {
   const db = c.env.DB;
   const client = await db.prepare('SELECT * FROM clients WHERE id = ?').bind(id).first();
   if (!client) return c.notFound();
-  const [dogs, intakes, docs] = await db.batch([
+  const [dogs, intakes, docs, sess] = await db.batch([
     db.prepare('SELECT * FROM dogs WHERE client_id = ? ORDER BY id').bind(id),
     db.prepare('SELECT * FROM intakes WHERE client_id = ? ORDER BY id DESC').bind(id),
     db.prepare('SELECT * FROM documents WHERE client_id = ? ORDER BY id DESC').bind(id),
+    db.prepare('SELECT id, dog_id, session_no, session_date, notes_status, plan_status FROM sessions WHERE client_id = ? ORDER BY session_date DESC, id DESC').bind(id),
   ]);
-  return c.html(<ClientPage c={client} dogs={dogs.results} intakes={intakes.results} docs={docs.results} saved={c.req.query('saved') === '1'} photoError={c.req.query('photo') === 'bad'} />);
+  return c.html(<ClientPage c={client} dogs={dogs.results} intakes={intakes.results} docs={docs.results} sessions={sess.results} saved={c.req.query('saved') === '1'} photoError={c.req.query('photo') === 'bad'} />);
 });
 
 app.post('/admin/clients/:id', async (c) => {
@@ -142,5 +144,8 @@ app.get('/admin/files/:id', async (c) => {
     },
   });
 });
+
+// Training sessions: Field Notes → Integration Plan (src/admin/sessions.tsx).
+app.route('/', sessions);
 
 export default app;
