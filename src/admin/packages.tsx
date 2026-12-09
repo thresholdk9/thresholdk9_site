@@ -2,7 +2,7 @@
 // Package tracker in the admin: packages on each client page, "needs attention" on the home page.
 // The Square side (purchases, bookings, counting rules) lives in src/packages.js.
 import { Hono } from 'hono';
-import { KIND_LABEL, bookingStatus, clientSummary, coloradoDate, counts, getSetting, plusMonths, sessionsLeft, summarize, syncAndRecord } from '../packages.js';
+import { KIND_LABEL, bookingStatus, clientSummary, coloradoDate, counts, getSetting, plusMonths, sessionsLeft, summarize, syncAndRecord, enableWebhook, testWebhook, webhookStatus } from '../packages.js';
 
 type Env = { DB: D1Database; SQUARE_ACCESS_TOKEN?: string };
 const app = new Hono<{ Bindings: Env }>();
@@ -20,6 +20,25 @@ app.post('/admin/square/sync', async (c) => {
   const r: any = await syncAndRecord(c.env);
   const q = r.ok ? `sync=ok&n=${r.packages}&b=${r.bookings}` : 'sync=err';
   return c.redirect(`${back(c, '/admin/')}?${q}`);
+});
+
+// Instant updates: the site registers itself with Square (src/packages.js → enableWebhook), then asks Square for a test.
+app.post('/admin/square/instant', async (c) => {
+  let q = 'instant=on';
+  try {
+    await enableWebhook(c.env);
+    const code = await testWebhook(c.env).catch(() => null);
+    if (code && (code < 200 || code > 299)) q = `instant=test&code=${code}`;
+  } catch (e: any) {
+    console.error('enable webhook', e);
+    q = 'instant=err';
+  }
+  return c.redirect(`${back(c, '/admin/')}?${q}#packages`);
+});
+
+app.post('/admin/square/instant-test', async (c) => {
+  const code = await testWebhook(c.env).catch(() => null);
+  return c.redirect(`${back(c, '/admin/')}?instant=${code && code >= 200 && code < 300 ? 'tested' : `test&code=${code || 0}`}#packages`);
 });
 
 /** Match a Square purchase (and that buyer's bookings) to a client. */
@@ -98,8 +117,8 @@ export default app;
 // ---------- data for the pages ----------
 
 export async function syncStatus(env: any) {
-  const [at, err] = await Promise.all([getSetting(env, 'synced_at'), getSetting(env, 'sync_error')]);
-  return { at, err, token: !!env.SQUARE_ACCESS_TOKEN };
+  const [at, err, hook] = await Promise.all([getSetting(env, 'synced_at'), getSetting(env, 'sync_error'), webhookStatus(env)]);
+  return { at, err, token: !!env.SQUARE_ACCESS_TOKEN, hook };
 }
 
 /** Everything the home page flags: unmatched purchases and bookings, bookings with no package, packages running low or expiring. */
@@ -141,15 +160,30 @@ const ago = (iso: string) => {
   return m < 2 ? 'just now' : m < 90 ? `${m} minutes ago` : m < 48 * 60 ? `${Math.round(m / 60)} hours ago` : fmtDay(iso.slice(0, 10));
 };
 
-export const SyncLine = ({ s, q }: { s: any; q?: Record<string, string> }) => (
+export const SyncLine = ({ s, q, home }: { s: any; q?: Record<string, string>; home?: boolean }) => (
   <div class="sync-line">
     {q?.sync === 'ok' && <p class="ok small">Checked Square: {q.n || 0} new purchase{q.n === '1' ? '' : 's'}, {q.b || 0} booking update{q.b === '1' ? '' : 's'}.</p>}
     {!s.token ? <p class="warn small">Square isn't connected: the SQUARE_ACCESS_TOKEN secret is missing in Cloudflare.</p>
       : s.err ? <p class="warn small">{s.err}</p> : null}
     <form method="post" action="/admin/square/sync" class="inline-row">
-      <span class="muted small">{s.at ? `Square checked ${ago(s.at)} · checks every hour` : 'Square not checked yet · checks every hour'}</span>
+      <span class="muted small">{s.at ? `Square checked ${ago(s.at)} · ${s.hook?.on ? 'backup check' : 'checks'} every hour` : 'Square not checked yet · checks every hour'}</span>
       <button class="btn small ghost" disabled={!s.token} data-busy="Checking…">Check Square now</button>
     </form>
+    {q?.instant === 'on' && <p class="ok small">Instant updates are on. Square sent a test and the site answered.</p>}
+    {q?.instant === 'tested' && <p class="ok small">Test sent: the site answered Square.</p>}
+    {q?.instant === 'test' && <p class="warn small">Square's test didn't get through (answer {q.code || 'none'}). The hourly check still runs. Tell Claude.</p>}
+    {q?.instant === 'err' && <p class="warn small">Couldn't turn on instant updates: Square refused. The hourly check still runs. Tell Claude.</p>}
+    {home && s.token && (s.hook?.on ? (
+      <form method="post" action="/admin/square/instant-test" class="inline-row">
+        <span class="muted small">Instant updates on{s.hook.last ? ` · last one ${ago(s.hook.last)}` : ''}</span>
+        <button class="link small" data-busy="Testing…">Send a test</button>
+      </form>
+    ) : (
+      <form method="post" action="/admin/square/instant" class="inline-row">
+        <span class="muted small">Bookings can show up within a minute instead of within the hour.</span>
+        <button class="btn small" data-busy="Turning on…">Turn on instant updates</button>
+      </form>
+    ))}
   </div>
 );
 
@@ -168,7 +202,7 @@ export const Attention = ({ a, s, q }: { a: any; s: any; q: Record<string, strin
   return (
     <section class="card" id="packages">
       <h2>Packages</h2>
-      <SyncLine s={s} q={q} />
+      <SyncLine s={s} q={q} home />
       {nothing && <p class="muted">Nothing needs you. New package purchases from Square show up on each client's page automatically.</p>}
       {a.problems.length > 0 && <>
         <h3>Booked without a package</h3>

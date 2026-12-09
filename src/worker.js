@@ -6,14 +6,15 @@
 //   TURNSTILE_SECRET  secret. Without it the Cloudflare test key is used (accepts the test widget only).
 //   SHEET_WEBHOOK_URL optional secret. Google Apps Script web app URL; each intake is added as a row.
 //   ADMIN_PASSWORD    secret. Stevie's login for /admin.
-//   SQUARE_ACCESS_TOKEN secret. Stevie's Square developer app (Production). Package tracker, checked hourly.
+//   SQUARE_ACCESS_TOKEN secret. Stevie's Square developer app (Production). Package tracker, checked hourly,
+//                     plus instant updates once turned on in the admin (the webhook key is kept in D1 settings).
 //   MAIL_TO / MAIL_FROM are plain vars set in wrangler.jsonc.
 // Bindings: DB (D1 database) and FILES (R2 storage) hold the client files for the admin.
 
 import { handleIntake } from './intake.js';
 import admin from './admin/app.tsx';
 import clientPage from './client-page.tsx';
-import { syncAndRecord } from './packages.js';
+import { syncAndRecord, handleSquareWebhook, WEBHOOK_PATH } from './packages.js';
 import { ensureSchema } from './db.js';
 import { sendRabiesReminders } from './rabies.js';
 
@@ -22,7 +23,11 @@ const TURNSTILE_TEST_SECRET = '1x0000000000000000000000000000000AA';
 export const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
 
-const routes = { '/api/contact': (req, env) => handleContact(req, env), '/api/intake': (req, env) => handleIntake(req, env) };
+const routes = {
+  '/api/contact': (req, env) => handleContact(req, env),
+  '/api/intake': (req, env) => handleIntake(req, env),
+  [WEBHOOK_PATH]: (req, env, ctx) => handleSquareWebhook(req, env, ctx), // instant updates from Square (src/packages.js)
+};
 
 export default {
   async fetch(request, env, ctx) {
@@ -33,7 +38,7 @@ export default {
     if (route) {
       if (request.method !== 'POST') return json({ ok: false, error: 'method' }, 405);
       try {
-        return await route(request, env);
+        return await route(request, env, ctx);
       } catch (err) {
         console.error(url.pathname, 'error', err);
         return json({ ok: false, error: 'server' }, 500);

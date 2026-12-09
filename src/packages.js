@@ -1,7 +1,8 @@
 // Package tracker: credits packages from Square purchases and counts Package Session bookings against them.
 //
-// Runs every hour (cron in wrangler.jsonc) and when Stevie presses "Check Square now" in the admin.
-// It only reads from Square; it never changes anything there.
+// Runs every hour (cron in wrangler.jsonc), when Stevie presses "Check Square now" in the admin, and (once instant
+// updates are on) whenever Square sends a booking or payment event to /api/square-webhook.
+// It only reads bookings, payments and customers; the one thing it writes in Square is its own webhook subscription.
 //
 // Needs the SQUARE_ACCESS_TOKEN secret (Stevie's Square developer app, Production access token).
 // Local testing: .dev.vars sets SQUARE_BASE_URL to a stand-in server, so no real Square calls are made.
@@ -12,6 +13,8 @@
 //   or a no-show: used (forfeited). Cancelled by Stevie: not used. Stevie can override any booking in the admin.
 // - Sessions come off the oldest package that still has some left and hasn't expired.
 // - A Prepaid Evaluation booking uses the Evaluation in an Evaluation + bundle purchase.
+
+import site from '../site.json';
 
 export const LOCATION_ID = 'LWXF819RKPSJX';
 // Package Session, Prepaid Evaluation, and the pay-at-booking Threshold Evaluation. The last one is only read so
@@ -86,9 +89,9 @@ export const sessionsLeft = (s) => s.packs.filter((p) => !p.expired).reduce((n, 
 
 // ---------- Square ----------
 
-async function sq(env, path, body) {
+async function sq(env, path, body, method) {
   const res = await fetch((env.SQUARE_BASE_URL || API) + path, {
-    method: body ? 'POST' : 'GET',
+    method: method || (body ? 'POST' : 'GET'),
     headers: { authorization: `Bearer ${env.SQUARE_ACCESS_TOKEN}`, 'content-type': 'application/json', accept: 'application/json' },
     body: body ? JSON.stringify(body) : undefined,
   });
@@ -152,15 +155,14 @@ function customerCache(env) {
   };
 }
 
-/** Pulls new purchases and recent bookings from Square. Returns a short report for the admin. */
-export async function syncSquare(env) {
-  const report = { packages: 0, unmatched: 0, bookings: 0, alerts: 0 };
-  if (!env.SQUARE_ACCESS_TOKEN) throw Object.assign(new Error('SQUARE_ACCESS_TOKEN is not set in Cloudflare.'), { status: 0 });
-  const db = env.DB;
-  const customer = customerCache(env);
-  const alerts = [];
+/** A fresh "run" shared by the steps below: one customer lookup cache, the alerts to email, and a count for the admin. */
+function newRun(env) {
+  return { customer: customerCache(env), alerts: [], fresh: [], report: { packages: 0, unmatched: 0, bookings: 0, alerts: 0 } };
+}
 
-  // 1. Purchases: completed payments since the last check (a day of overlap; orders already stored are skipped).
+/** 1. Purchases: completed payments since the last check (a day of overlap; orders already stored are skipped). */
+async function syncPurchases(env, run) {
+  const db = env.DB;
   const since = (await setting(env, 'payments_synced_to')) || START;
   let newest = since;
   let cursor;
@@ -178,7 +180,7 @@ export async function syncSquare(env) {
         const order = orders.find((o) => o.id === pay.order_id);
         const pkg = order && packageFromOrder(order);
         if (!pkg) continue;
-        const cust = await customer(pay.customer_id || order.customer_id, { email: pay.buyer_email_address, name: '' });
+        const cust = await run.customer(pay.customer_id || order.customer_id, { email: pay.buyer_email_address, name: '' });
         const clientId = await matchClient(env, cust);
         const day = coloradoDate(pay.created_at);
         const note = [order.note, pay.note].filter(Boolean).join(' · ') || null;
@@ -189,10 +191,10 @@ export async function syncSquare(env) {
           .bind(clientId, pkg.label, pkg.size, pkg.evalIncluded, phase, day, plusMonths(day, 12), pay.amount_money?.amount ?? null,
             order.id, pay.id, cust?.name || null, cust?.email || null, cust?.phone || null, cust?.id || null, note).run();
         if (!r.meta.changes) continue;
-        report.packages++;
+        run.report.packages++;
         if (!clientId) {
-          report.unmatched++;
-          alerts.push(`New purchase that isn't matched to a client yet: ${pkg.label}, ${cust?.name || cust?.email || 'unknown buyer'} (${day}). Match it on the admin home page.`);
+          run.report.unmatched++;
+          run.alerts.push(`New purchase that isn't matched to a client yet: ${pkg.label}, ${cust?.name || cust?.email || 'unknown buyer'} (${day}). Match it on the admin home page.`);
         }
       }
     }
@@ -200,41 +202,51 @@ export async function syncSquare(env) {
     cursor = page.cursor;
   } while (cursor);
   await setting(env, 'payments_synced_to', newest);
+}
 
-  // 2. Bookings: Package Sessions and Prepaid Evaluations from 31 days back to 62 days ahead (Square allows 31 days per request).
+/** Stores one Square booking (new, or a changed status/time). Skips services the tracker doesn't follow. */
+async function saveBooking(env, b, run) {
+  const db = env.DB;
+  const kind = (b.appointment_segments || []).map((s) => SERVICES[s.service_variation_id]).find(Boolean);
+  if (!kind || (b.location_id && b.location_id !== LOCATION_ID)) return;
+  const old = await db.prepare('SELECT * FROM square_bookings WHERE id = ?').bind(b.id).first();
+  const cancelled = /^CANCELLED|^DECLINED/.test(b.status);
+  const cancelledAt = cancelled ? (old?.cancelled_at || b.updated_at) : null;
+  if (old && old.status === b.status && old.start_at === b.start_at) return;
+  let clientId = old?.client_id ?? null, cust = null;
+  if (!old) { cust = await run.customer(b.customer_id); clientId = await matchClient(env, cust); }
+  await db.prepare(`INSERT INTO square_bookings (id, client_id, square_customer_id, customer_name, customer_email, kind, start_at, status, cancelled_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET start_at = excluded.start_at, status = excluded.status, cancelled_at = excluded.cancelled_at, updated_at = datetime('now')`)
+    .bind(b.id, clientId, b.customer_id || null, cust?.name || null, cust?.email || null, kind, b.start_at, b.status, cancelledAt).run();
+  run.report.bookings++;
+  if (!old && !cancelled && kind !== 'evaluation' && Date.parse(b.start_at) > Date.now() - DAY) run.fresh.push(b.id);
+}
+
+/** 2. Bookings: Package Sessions and Prepaid Evaluations from 31 days back to 62 days ahead (Square allows 31 days per request). */
+async function syncBookings(env, run) {
   const now = Date.now();
-  const touched = new Set();
-  const fresh = [];
   for (const [from, to] of [[-31, 0], [0, 31], [31, 62]]) {
     let bc;
     do {
       const q = new URLSearchParams({ location_id: LOCATION_ID, start_at_min: new Date(now + from * DAY).toISOString(), start_at_max: new Date(now + to * DAY).toISOString(), limit: '100' });
       if (bc) q.set('cursor', bc);
       const page = await sq(env, `/bookings?${q}`);
-      for (const b of page.bookings || []) {
-        const kind = (b.appointment_segments || []).map((s) => SERVICES[s.service_variation_id]).find(Boolean);
-        if (!kind) continue;
-        const old = await db.prepare('SELECT * FROM square_bookings WHERE id = ?').bind(b.id).first();
-        const cancelled = /^CANCELLED|^DECLINED/.test(b.status);
-        const cancelledAt = cancelled ? (old?.cancelled_at || b.updated_at) : null;
-        if (old && old.status === b.status && old.start_at === b.start_at) continue;
-        let clientId = old?.client_id ?? null, cust = null;
-        if (!old) { cust = await customer(b.customer_id); clientId = await matchClient(env, cust); }
-        await db.prepare(`INSERT INTO square_bookings (id, client_id, square_customer_id, customer_name, customer_email, kind, start_at, status, cancelled_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(id) DO UPDATE SET start_at = excluded.start_at, status = excluded.status, cancelled_at = excluded.cancelled_at, updated_at = datetime('now')`)
-          .bind(b.id, clientId, b.customer_id || null, cust?.name || null, cust?.email || null, kind, b.start_at, b.status, cancelledAt).run();
-        report.bookings++;
-        if (clientId) touched.add(clientId);
-        if (!old && !cancelled && kind !== 'evaluation' && Date.parse(b.start_at) > now - DAY) fresh.push(b.id);
-      }
+      for (const b of page.bookings || []) await saveBooking(env, b, run);
       bc = page.cursor;
     } while (bc);
   }
+}
 
-  // 3. Alerts for new bookings that have no package behind them.
-  for (const id of fresh) {
-    const b = await db.prepare('SELECT * FROM square_bookings WHERE id = ? AND alerted = 0').bind(id).first();
+/** 3. Alerts for new bookings that have no package behind them, then one email to Stevie with everything. */
+async function sendAlerts(env, run) {
+  const db = env.DB;
+  const alerts = run.alerts;
+  for (const id of run.fresh) {
+    // Claim the booking first, so the hourly check and an instant update can't both alert about it.
+    const claimed = await db.prepare('UPDATE square_bookings SET alerted = 1 WHERE id = ? AND alerted = 0').bind(id).run();
+    if (!claimed.meta.changes) continue;
+    const b = await db.prepare('SELECT * FROM square_bookings WHERE id = ?').bind(id).first();
     if (!b) continue;
     const what = b.kind === 'eval' ? 'Prepaid Evaluation' : 'Package Session';
     const when = new Date(b.start_at).toLocaleString('en-US', { timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -250,11 +262,10 @@ export async function syncSquare(env) {
       }
     }
     if (problem) alerts.push(problem);
-    await db.prepare('UPDATE square_bookings SET alerted = 1 WHERE id = ?').bind(id).run();
   }
 
   if (alerts.length && env.RESEND_API_KEY) {
-    await fetch('https://api.resend.com/emails', {
+    await fetch(env.RESEND_URL || 'https://api.resend.com/emails', {
       method: 'POST',
       headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
       body: JSON.stringify({
@@ -263,11 +274,109 @@ export async function syncSquare(env) {
         text: `${alerts.map((a) => `• ${a}`).join('\n\n')}\n\nAdmin: https://thresholdk9llc.com/admin/\n\nSquare may still need you to cancel or follow up; this email only flags it.`,
       }),
     }).then((r) => { if (!r.ok) console.error('alert email', r.status); }).catch((e) => console.error('alert email', e));
-    report.alerts = alerts.length;
+    run.report.alerts = alerts.length;
   }
+}
+
+/** Pulls new purchases and recent bookings from Square. Returns a short report for the admin. */
+export async function syncSquare(env) {
+  if (!env.SQUARE_ACCESS_TOKEN) throw Object.assign(new Error('SQUARE_ACCESS_TOKEN is not set in Cloudflare.'), { status: 0 });
+  const run = newRun(env);
+  await syncPurchases(env, run);
+  await syncBookings(env, run);
+  await sendAlerts(env, run);
   await setting(env, 'synced_at', new Date().toISOString());
   await setting(env, 'sync_error', '');
-  return report;
+  return run.report;
+}
+
+// ---------- instant updates (Square webhooks) ----------
+//
+// Square calls /api/square-webhook within about a minute of a booking or payment. The hourly check stays as the backup.
+// Stevie turns it on with one button in the admin ("Turn on instant updates"): the site registers itself with Square
+// using SQUARE_ACCESS_TOKEN and keeps the signature key Square hands back (settings → webhook_*), so there is no
+// extra secret to copy. Every call is checked against that key; anything unsigned is refused.
+
+export const WEBHOOK_PATH = '/api/square-webhook';
+const WEBHOOK_EVENTS = ['booking.created', 'booking.updated', 'payment.created', 'payment.updated'];
+const webhookUrl = (env) => env.SQUARE_WEBHOOK_URL || `${site.url}${WEBHOOK_PATH}`;
+
+/** Registers (or re-keys) this site's webhook subscription in Square. */
+export async function enableWebhook(env) {
+  const url = webhookUrl(env);
+  const list = await sq(env, '/webhooks/subscriptions?include_disabled=true');
+  const mine = (list.subscriptions || []).find((s) => s.notification_url === url);
+  let sub;
+  if (!mine) {
+    sub = (await sq(env, '/webhooks/subscriptions', {
+      idempotency_key: crypto.randomUUID(),
+      subscription: { name: 'Threshold K9 website', event_types: WEBHOOK_EVENTS, notification_url: url, enabled: true },
+    })).subscription;
+  } else {
+    // Already there (e.g. turned on before): make sure it's on with the right events, then get a fresh key we can store.
+    await sq(env, `/webhooks/subscriptions/${mine.id}`, { subscription: { enabled: true, event_types: WEBHOOK_EVENTS } }, 'PUT');
+    const k = await sq(env, `/webhooks/subscriptions/${mine.id}/signature-key`, { idempotency_key: crypto.randomUUID() });
+    sub = { ...mine, signature_key: k.signature_key };
+  }
+  if (!sub?.signature_key) throw new Error('Square did not return a signature key.');
+  await setting(env, 'webhook_subscription_id', sub.id);
+  await setting(env, 'webhook_signature_key', sub.signature_key);
+  return sub.id;
+}
+
+/** Asks Square to send a test event, and reports what our endpoint answered. */
+export async function testWebhook(env) {
+  const id = await setting(env, 'webhook_subscription_id');
+  if (!id) throw new Error('Instant updates are not turned on.');
+  const r = await sq(env, `/webhooks/subscriptions/${id}/test`, { event_type: 'booking.updated' });
+  return r.subscription_test_result?.status_code;
+}
+
+export async function webhookStatus(env) {
+  const [id, last] = await Promise.all([setting(env, 'webhook_subscription_id'), setting(env, 'webhook_last_at')]);
+  return { on: !!id, last };
+}
+
+async function validSignature(key, url, body, given) {
+  if (!key || !given) return false;
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(url + body)));
+  const want = btoa(String.fromCharCode(...mac));
+  if (want.length !== given.length) return false;
+  let diff = 0;
+  for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ given.charCodeAt(i);
+  return diff === 0;
+}
+
+/** POST /api/square-webhook. Answers Square right away; the work happens after. */
+export async function handleSquareWebhook(request, env, ctx) {
+  const body = await request.text();
+  const key = await setting(env, 'webhook_signature_key');
+  if (!(await validSignature(key, webhookUrl(env), body, request.headers.get('x-square-hmacsha256-signature')))) {
+    return new Response('bad signature', { status: 401 });
+  }
+  let event;
+  try { event = JSON.parse(body); } catch { return new Response('bad json', { status: 400 }); }
+  ctx.waitUntil(processEvent(env, event).catch((e) => console.error('square webhook', event?.type, e)));
+  return new Response('ok');
+}
+
+async function processEvent(env, event) {
+  await setting(env, 'webhook_last_at', new Date().toISOString());
+  if (!env.SQUARE_ACCESS_TOKEN) return;
+  const run = newRun(env);
+  if (String(event.type).startsWith('booking.')) {
+    // Read the booking back from Square rather than trusting the event body.
+    const id = event.data?.object?.booking?.id || String(event.data?.id || '').split(':')[0];
+    if (!id) return;
+    const b = await sq(env, `/bookings/${encodeURIComponent(id)}`).then((r) => r.booking).catch((e) => (e.status === 404 ? null : Promise.reject(e)));
+    if (!b) return; // e.g. Square's test event, which names a made-up booking
+    await saveBooking(env, b, run);
+  } else if (String(event.type).startsWith('payment.')) {
+    if (event.data?.object?.payment?.status && event.data.object.payment.status !== 'COMPLETED') return;
+    await syncPurchases(env, run);
+  } else return;
+  await sendAlerts(env, run);
 }
 
 /** Runs the sync and records any error for the admin to show. */
