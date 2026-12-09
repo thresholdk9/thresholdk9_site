@@ -26,7 +26,7 @@ Drafting rules for Stevie's notes and plans: `docs/field-notes-style.md`.
 | Private Client Pages (secret link per client) + publish & email plans | ✅ Live Dec 9 |
 | Rabies expiry reminders (dashboard list, client emails, certificate upload) | ✅ Live Dec 9 |
 | Field Notes → Integration Plan (AI drafting), first version | ✅ Live Dec 9 (client copy: brand design, prints on letter pages) |
-| Package tracker (sessions used/left, 12-month expiry, auto-credited from Square) | ✅ Live Dec 9 (`src/packages.js`, `src/admin/packages.tsx`); checks Square hourly |
+| Package tracker (sessions used/left, 12-month expiry, auto-credited from Square) | ✅ Live Dec 9 (`src/packages.js`, `src/admin/packages.tsx`); instant updates from Square (webhook) + hourly backup check |
 
 ## Phase 1, remaining, in build order
 
@@ -73,12 +73,17 @@ Drafting rules for Stevie's notes and plans: `docs/field-notes-style.md`.
    - Square purchase → package credited automatically (6 or 12 sessions, expires 12 months after purchase).
    - Package Session booked → session counted; alert Stevie if the client has none left.
    - Shown in the admin and on the Client Page.
+   - Instant updates (Dec 9): `/api/square-webhook` gets booking.created/updated and payment.created/updated from Square,
+     checks the signature, reads the booking back from Square, and stores it the same way the hourly check does.
+     Turned on from the admin home ("Turn on instant updates"): the site creates its own webhook subscription with
+     `SQUARE_ACCESS_TOKEN` and keeps the signature key in D1 `settings` (`webhook_subscription_id`, `webhook_signature_key`).
+     "Send a test" asks Square to send a test event. The hourly check stays on as the backup.
 
 ## Waiting on
 
 | What | Who | Why |
 |---|---|---|
-| ~~Square developer app~~ Done Dec 9: Production token saved as `SQUARE_ACCESS_TOKEN`. No webhook: the tracker checks Square every hour instead. | | |
+| ~~Square developer app~~ Done Dec 9: Production token saved as `SQUARE_ACCESS_TOKEN`. Webhook added Dec 9 (see item 5). | | |
 
 ## Phase 2 (Claudia's list, Dec 6)
 1. Person-to-person payments (Venmo, PayPal, Cash App, etc.) like Krazy Island, plus recording those payments.
