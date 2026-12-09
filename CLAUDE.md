@@ -41,7 +41,8 @@ Static marketing site for Threshold K9 LLC (Stevie Rossi, dog training, Longmont
   - Dec 9: Field Notes → Integration Plan first version built (`src/admin/sessions.tsx`, `src/notes-ai.js`; details in `docs/BACKEND.md` item 4). Stevie's own Anthropic Console account; key is the `ANTHROPIC_API_KEY` secret in Cloudflare. Local testing: `.dev.vars` points `ANTHROPIC_BASE_URL` at a stand-in server so no real calls are made.
   - Dec 9: package tracker built (`src/packages.js`, `src/admin/packages.tsx`): reads Square hourly with the `SQUARE_ACCESS_TOKEN` secret (Stevie's developer app, Production). Local testing: `.dev.vars` points `SQUARE_BASE_URL` at a stand-in server.
   - Dec 9: client admin basics live (`src/admin/clients.tsx`): add a client by hand, edit contact and dog details, add/remove a dog, remove a client (Square packages/bookings go back to unmatched). No Square customer import (Claudia: not needed).
-  - Next in phase 1: Private Client Pages (then plans publish to clients), rabies reminders.
+  - Dec 9: Private Client Pages live (`src/client-page.tsx`, `/client/<token>`): upcoming sessions, sessions left, published plans, agreement + rabies cert. Session page: "Publish & email client" / "Publish without emailing" / "Email again" / "Take off client page". Client emails via `src/mail.js` (reply-to stevie@). Threshold Evaluation bookings now read from Square (kind `evaluation`, never counted). Local testing: `.dev.vars` `RESEND_URL` → stand-in server.
+  - Next in phase 1: rabies reminders.
 
 ## Secrets and settings
 

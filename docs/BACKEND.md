@@ -22,11 +22,11 @@ Drafting rules for Stevie's notes and plans: `docs/field-notes-style.md`.
 | Client + dog files created automatically from each intake | ✅ Live Dec 6 |
 | Document vault: signed agreement + rabies certificate per dog; rabies "good until" date | ✅ Live Dec 6 |
 | Dog photos (from the intake or uploaded in the admin) | ✅ Live Dec 6 |
-| Add / edit / remove clients by hand (existing clients who never did the website intake) | 🔜 Next |
-| Private Client Pages (secret link per client) | 🔜 Next |
+| Add / edit / remove clients by hand (existing clients who never did the website intake) | ✅ Live Dec 9 |
+| Private Client Pages (secret link per client) + publish & email plans | ✅ Live Dec 9 |
 | Rabies expiry reminders | 🔜 Next |
 | Field Notes → Integration Plan (AI drafting), first version | ✅ Live Dec 9 (client copy: brand design, prints on letter pages) |
-| Package tracker (sessions used/left, 12-month expiry, auto-credited from Square) | 🧪 Built Dec 9 (`src/packages.js`, `src/admin/packages.tsx`); checks Square hourly |
+| Package tracker (sessions used/left, 12-month expiry, auto-credited from Square) | ✅ Live Dec 9 (`src/packages.js`, `src/admin/packages.tsx`); checks Square hourly |
 
 ## Phase 1, remaining, in build order
 
@@ -34,10 +34,12 @@ Drafting rules for Stevie's notes and plans: `docs/field-notes-style.md`.
    - Add a client and dog by hand, edit contact and dog details, add or remove a dog, remove a test or duplicate client.
    - Removing a client deletes its files; its Square packages and bookings go back to the unmatched lists.
    - No Square customer import (decided Dec 9: not needed).
-2. **Private Client Pages** (no waiting)
-   - One secret link per client (like Krazy Island's Private Buyer Pages): dog photo, published Integration Plans,
-     next session (from Square), sessions left (once the tracker exists), signed agreement copy.
-   - Never shows Field Notes or Stevie's private notes.
+2. **Private Client Pages** (live Dec 9: `src/client-page.tsx`, `/client/<token>`)
+   - One secret link per client (like Krazy Island's Private Buyer Pages): dog photos, upcoming sessions (Square),
+     sessions left, published Integration Plans (each printable), signed agreement and rabies certificate.
+   - Never shows Field Notes, Stevie's private notes or unpublished plans. noindex, no-referrer, not cached.
+   - Admin client page: Open / Copy link / Email link to client / Make a new link (old link stops working).
+   - Threshold Evaluation (paid at booking) bookings are read from Square so a new client's first visit shows; never counted.
 3. **Rabies expiry reminders** (no waiting)
    - Flag on the dashboard 30 days before the "good until" date; optional reminder email to the client.
 4. **Field Notes → Integration Plan** (first version built Dec 9: `src/admin/sessions.tsx`, `src/notes-ai.js`)
@@ -50,7 +52,8 @@ Drafting rules for Stevie's notes and plans: `docs/field-notes-style.md`.
      Files API once (kept 90 days there). Prompt = `docs/field-notes-style.md`, so editing that file changes the drafts.
    - Voice memos: use the phone keyboard's microphone in the notes box (Claude can't take audio files directly).
    - Still to do:
-     - **Publish:** plan appears on the Client Page + "Your Integration Plan is ready" email (link + PDF). Needs item 2.
+     - ~~Publish~~ Done Dec 9: "Publish & email client" (or without emailing); the email links to the plan (no PDF attachment;
+       the plan page has Print / Save as PDF). Publishing marks the plan finished.
      - **Protocol + Shadow/Veil library**, seeded from her 6 sample dogs (written generically), grows from her edits.
        (For now her finished plans serve as the examples.)
      - Dashboard reminder if a session has no published plan after 48 hours (if she wants it).
