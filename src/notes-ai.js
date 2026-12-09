@@ -55,7 +55,7 @@ const PLAN_SCHEMA = {
       items: {
         type: 'object',
         properties: {
-          cue_behavior: { type: 'string' },
+          cue_behavior: { type: 'string', description: 'The full name, with any abbreviation in parentheses: "Loose Leash Walking (LLW): Left / Right Circles", "Name Recognition (NR)". Never the abbreviation alone.' },
           focus_3d: { type: 'string', description: 'A short label, one to three words: Distance / Duration / Distraction, a combination, or a non-3D label such as Mechanics or Impulse control.' },
           criteria: { type: 'string', description: 'Goal marker / criteria in one or two short plain sentences (no arrow chains).' },
           shadow: { type: 'string', description: 'What the Shadow looks like for this dog in this exercise: a short phrase, a few words.' },
@@ -204,9 +204,10 @@ export async function draftPlan(env, ctx) {
   parts.push(`Rules for this plan:
 - Keep it as short as Stevie's own plans. A finished plan fits on two or three printed pages: the table cells are a few words to two short sentences each, never paragraphs.
 - rows: one per line of the Field Notes Integration table, in the same order, keeping her cues and numbers.
+- cue_behavior: always the full term with the abbreviation in parentheses, e.g. "Loose Leash Walking (LLW)", "Door Routine (DR)", never "LLW" alone. Use the same name in the table and the Protocol.
 - criteria: one or two short plain sentences, e.g. "Hold on the blanket for 15-45 seconds." or "M&R the exact moment all four paws are on the floor."
 - shadow / veil: a few words each for what they look like for this dog in that exercise, e.g. Shadow "Hovering, tense posture." Veil "Repeated jumping, pawing, or scratching." (The general definitions are added to the plan automatically; don't repeat them.)
-- steps: the Protocol (How-To) for that row, usually 2 to 5 steps, one short action each, without numbers or bullets (the list numbers them), using this dog's cues and numbers. A step can start with a short label and a colon (e.g. "Load the Clicker: Offer a treat and click the moment it goes in his mouth.").
+- steps: the Protocol (How-To) for that row, usually 2 to 5 steps, one short action each, without numbers or bullets (the list adds them), using this dog's cues and numbers. A step can start with a short label and a colon (e.g. "Load the Clicker: Offer a treat and click the moment it goes in his mouth.").
 - Leave a [bracketed blank] only where the handler can't follow the step without the missing detail, and use as few as possible. If a detail isn't in the notes and the step works without it, leave it out instead.
 - next_session: the date and time only, or "Pending scheduling". Don't list audit targets; those stay in the Field Notes.
 - resources: only gear the handler needs to get; empty string otherwise. north_star: one sentence, or an empty string if nothing fits.

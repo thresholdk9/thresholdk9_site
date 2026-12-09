@@ -18,8 +18,10 @@ th { background: var(--tint); font-size: .75rem; letter-spacing: .04em; }
 td p { margin: 0 0 .35rem; }
 .defs { background: var(--tint); border-left: 4px solid var(--accent); padding: .6rem .9rem; margin-top: .75rem; font-size: .9rem; }
 .defs p { margin: .3rem 0; }
-ol { margin: .25rem 0 0; padding-left: 1.3rem; }
-li { margin: .2rem 0; }
+.protocol h3::before { content: "❖"; color: var(--accent); margin-right: .45rem; }
+ul.steps { margin: .25rem 0 0; padding-left: 2.6rem; }
+ul.steps li { list-style-type: "➢  "; margin: .2rem 0; }
+ul.steps li::marker { color: var(--accent); }
 .north { font-style: italic; }
 footer { margin-top: 2rem; padding-top: .75rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .8rem; }
 .noprint { text-align: right; margin: 0 0 .5rem; }

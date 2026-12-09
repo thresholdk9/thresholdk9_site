@@ -83,15 +83,16 @@ Checkmarks ✓ to ✓✓✓✓ = cue strength (1 = needs work, 4 = strong). **Ne
 
 ## Integration Plan (client homework)
 
-Layout: Threshold K9 brand version (purple headings, tinted table header and Shadow/Veil box, numbered steps),
+Layout: Threshold K9 brand version (purple headings, tinted table header and Shadow/Veil box) with Stevie's ❖ / ➢ protocol bullets,
 chosen by Claudia Dec 9 over a copy of Stevie's Google Docs look.
 
 1. The Weekly Intention: one or two short sentences.
 2. Integration Data Table, with exactly these four column headers (no extra columns, no "The Why"):
    `CUE/BEHAVIOR` | `3D FOCUS (Dist, Dur, Distract)` | `GOAL MARKER / CRITERIA` | `SHADOW/VEIL`.
-   Rows come from the Field Notes Integration table; SHADOW/VEIL is written "Shadow: … Veil: …". Then the fixed
+   Cue names are written out with the abbreviation in parentheses ("Loose Leash Walking (LLW)"), never the
+   abbreviation alone. Rows come from the Field Notes Integration table; SHADOW/VEIL is written "Shadow: … Veil: …". Then the fixed
    Shadow/Veil definitions (verbatim below).
-3. The Protocol (How-To): one heading per cue with numbered steps under it, from her protocol library, using this dog's
+3. The Protocol (How-To): ❖ one heading per cue, ➢ steps under it, from her protocol library, using this dog's
    cues and numbers.
 4. The Forward Path: **Next Session:** date and time (or "Pending scheduling"), optional resources, and
    **Primary North Star Goal:** one sentence.

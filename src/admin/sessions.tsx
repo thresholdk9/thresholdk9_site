@@ -409,7 +409,7 @@ export const SessionPage = (p: { s: any; dog: any; client: any; pages: any[]; pr
 };
 
 // Client copy of the plan: light, printable, no admin chrome.
-/** Steps already numbered by hand or by the draft ("1. …", "- …") lose that prefix; the list numbers them. */
+/** Steps already numbered or bulleted ("1. …", "- …") lose that prefix; the list adds Stevie's ➢ bullets. */
 const stripNumber = (x: string) => x.replace(/^\s*(\d+\s*[.)]|[-•*➢❖])\s*/, '');
 
 export const PlanCopy = ({ s, dog, client, plan }: { s: any; dog: any; client: any; plan: any }) => (
@@ -445,7 +445,7 @@ export const PlanCopy = ({ s, dog, client, plan }: { s: any; dog: any; client: a
         </section>
         <section>
           <h2>The Protocol (How-To)</h2>
-          {plan.rows.filter((r: any) => r.steps?.length).map((r: any) => (<div class="protocol"><h3>{r.cue_behavior}</h3><ol>{r.steps.map((x: string) => <li>{stripNumber(x)}</li>)}</ol></div>))}
+          {plan.rows.filter((r: any) => r.steps?.length).map((r: any) => (<div class="protocol"><h3>{r.cue_behavior}</h3><ul class="steps">{r.steps.map((x: string) => <li>{stripNumber(x)}</li>)}</ul></div>))}
         </section>
         <section>
           <h2>The Forward Path</h2>
