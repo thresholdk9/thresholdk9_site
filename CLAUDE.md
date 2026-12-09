@@ -21,11 +21,10 @@ Static marketing site for Threshold K9 LLC (Stevie Rossi, dog training, Longmont
 - [x] The 7 Keys page and new photos (Home, About, 7 Keys).
 - [x] §2 Square API part (Nov 16, via Square connector): services = Threshold Evaluation ($275, 90 min, bookable), Prepaid Evaluation + Package Session (hidden), 60-min buffers; old items archived; 4 payment links in `site.json` → `payLinks`; hours set; 808 phone removed.
   - Payment links' `redirect_url` → real domain (done Dec 6).
-- [ ] §2 dashboard-only part (Claudia). Verified via API Dec 5: prepayment, booking settings (24h notice, 60-day window, customer location), cancellation text, Text Us all done.
-  - STILL TO DO: (8) paste the two embed codes. Done: bookable availability (Claudia, Dec 7); "Prepaid" price display (API shows $0 with price descriptions, Dec 7).
+- [x] §2 dashboard-only part (Claudia). Verified via API Dec 5: prepayment, booking settings (24h notice, 60-day window, customer location), cancellation text, Text Us all done.
+  - Done: bookable availability and "Prepaid" price display (Dec 7); embed codes live Dec 9. Both pages use Advanced widgets: "Evaluation Only" (dayku4kpg9w631) on `/book-evaluation/`, "Client Booking" (pa6gpo0dy7xsl1, Package Session + Prepaid Evaluation) on `/client-booking/`. Square's general booking flow can't filter services, so it isn't used.
   - Cloudflare full connector (https://mcp.cloudflare.com/mcp, Stevie's login) still not loaded as of Dec 5.
 - [x] 3.1 / 3.3 / 3.4 / 3.5 built Dec 5: `/start/` (two doors), `/intake/` (placeholder until 3.2), `/book-evaluation/` (Option 1 embed spot + Eval+bundle links), `/client-booking/` (embed spot). `bookUrl` → `/start/`; Purchase buttons → `/start/`. Pages with `"noindex": true` are hidden from search and the sitemap.
-  - Paste embed codes where the `SQUARE ... EMBED CODE GOES HERE` comments are.
 - [x] 3.2 Intake + waiver built Dec 5: `/intake/` → `/api/intake` (src/intake.js) → `/book-evaluation/`. Agreement text lives in `src/partials/agreement.html` (generated from the Aug 27 Drive doc; method-neutral Section 10 per open decision #3) and `/agreement/`. Version in `site.json` → `agreementVersion`; bump it whenever the text changes.
   - Client copy email only delivers after the domain is verified in Resend (until then only Stevie's copy arrives).
   - Google Sheet: Claudia to set up `docs/intake-sheet.gs` and add `SHEET_WEBHOOK_URL` secret. Optional; email is the primary record.
