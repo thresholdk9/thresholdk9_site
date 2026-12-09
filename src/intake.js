@@ -26,7 +26,7 @@ function toBase64(buffer) {
 }
 
 async function sendEmail(env, payload) {
-  const res = await fetch('https://api.resend.com/emails', {
+  const res = await fetch(env.RESEND_URL || 'https://api.resend.com/emails', { // RESEND_URL: local stand-in only
     method: 'POST',
     headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
     body: JSON.stringify({ from: env.MAIL_FROM, ...payload }),
@@ -138,14 +138,22 @@ export async function handleIntake(request, env) {
     text, attachments,
   });
 
+  // Their private client page (sessions, plans, documents). Same link Stevie can send from the admin.
+  let pageLine = '';
+  if (clientId) {
+    const row = await env.DB.prepare('SELECT token FROM clients WHERE id = ?').bind(clientId).first().catch(() => null);
+    if (row?.token) pageLine = `\n\nYour private client page (bookmark it): ${new URL('/client/' + row.token, request.url).href}\nIt shows your upcoming sessions, sessions left, your Integration Plans after each session, and your documents. Please don't share it.`;
+  }
+
   // Client copy. Resend only delivers to outside addresses once the domain is verified, so a failure here is logged, not fatal.
   try {
     await sendEmail(env, {
       to: [d.email], reply_to: env.MAIL_TO,
       subject: 'Your Threshold K9 intake and signed agreement',
-      text: `Hi ${d.handler_name},\n\nThank you for completing the intake for ${d.dog_name}. A copy of the Client Service Agreement you signed on ${signedAt} UTC is attached for your records.\n\nNext step: book your Threshold Evaluation at ${new URL('/book-evaluation/', request.url).href}\n\nStevie\nThreshold K9`,
+      text: `Hi ${d.handler_name},\n\nThank you for completing the intake for ${d.dog_name}. A copy of the Client Service Agreement you signed on ${signedAt} UTC is attached for your records.\n\nNext step: book your Threshold Evaluation at ${new URL('/book-evaluation/', request.url).href}${pageLine}\n\nStevie\nThreshold K9`,
       attachments: [agreementAttachment],
     });
+    if (pageLine) await env.DB.prepare("UPDATE clients SET page_emailed_at = datetime('now') WHERE id = ?").bind(clientId).run().catch(() => {});
   } catch (err) {
     console.warn('client copy not sent', String(err).slice(0, 300));
   }

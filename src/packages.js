@@ -160,14 +160,38 @@ function newRun(env) {
   return { customer: customerCache(env), alerts: [], fresh: [], report: { packages: 0, unmatched: 0, bookings: 0, alerts: 0 } };
 }
 
-/** 1. Purchases: completed payments since the last check (a day of overlap; orders already stored are skipped). */
+/** Credits one completed Square payment as a package, if its order is a package. Already-stored orders are skipped. */
+async function savePurchase(env, pay, order, run) {
+  const db = env.DB;
+  const pkg = order && packageFromOrder(order);
+  if (!pkg) return;
+  const cust = await run.customer(pay.customer_id || order.customer_id, { email: pay.buyer_email_address, name: '' });
+  const clientId = await matchClient(env, cust);
+  const day = coloradoDate(pay.created_at);
+  const note = [order.note, pay.note].filter(Boolean).join(' · ') || null;
+  const phase = /crossing/i.test(note || '') ? 'Crossing' : /foundation/i.test(note || '') ? 'Foundations' : null;
+  const r = await db.prepare(`INSERT INTO packages (client_id, label, size, eval_included, phase, purchased_on, expires_on, amount_cents,
+      square_order_id, square_payment_id, buyer_name, buyer_email, buyer_phone, square_customer_id, note)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(square_order_id) DO NOTHING`)
+    .bind(clientId, pkg.label, pkg.size, pkg.evalIncluded, phase, day, plusMonths(day, 12), pay.amount_money?.amount ?? null,
+      order.id, pay.id, cust?.name || null, cust?.email || null, cust?.phone || null, cust?.id || null, note).run();
+  if (!r.meta.changes) return;
+  run.report.packages++;
+  if (!clientId) {
+    run.report.unmatched++;
+    run.alerts.push(`New purchase that isn't matched to a client yet: ${pkg.label}, ${cust?.name || cust?.email || 'unknown buyer'} (${day}). Match it on the admin home page.`);
+  }
+}
+
+/** 1. Purchases: completed payments since the last check. The 10-day overlap catches bank (ACH) payments, which can
+ *  take several business days to complete after they're made. Orders already stored are skipped. */
 async function syncPurchases(env, run) {
   const db = env.DB;
   const since = (await setting(env, 'payments_synced_to')) || START;
   let newest = since;
   let cursor;
   do {
-    const q = new URLSearchParams({ location_id: LOCATION_ID, begin_time: new Date(Date.parse(since) - DAY).toISOString(), sort_order: 'ASC', limit: '100' });
+    const q = new URLSearchParams({ location_id: LOCATION_ID, begin_time: new Date(Date.parse(since) - 10 * DAY).toISOString(), sort_order: 'ASC', limit: '100' });
     if (cursor) q.set('cursor', cursor);
     const page = await sq(env, `/payments?${q}`);
     const pays = (page.payments || []).filter((p) => p.status === 'COMPLETED' && p.order_id);
@@ -176,27 +200,7 @@ async function syncPurchases(env, run) {
         .bind(...pays.map((p) => p.order_id)).all()).results.map((r) => r.square_order_id));
       const todo = pays.filter((p) => !known.has(p.order_id));
       const orders = todo.length ? (await sq(env, '/orders/batch-retrieve', { location_id: LOCATION_ID, order_ids: todo.map((p) => p.order_id) })).orders || [] : [];
-      for (const pay of todo) {
-        const order = orders.find((o) => o.id === pay.order_id);
-        const pkg = order && packageFromOrder(order);
-        if (!pkg) continue;
-        const cust = await run.customer(pay.customer_id || order.customer_id, { email: pay.buyer_email_address, name: '' });
-        const clientId = await matchClient(env, cust);
-        const day = coloradoDate(pay.created_at);
-        const note = [order.note, pay.note].filter(Boolean).join(' · ') || null;
-        const phase = /crossing/i.test(note || '') ? 'Crossing' : /foundation/i.test(note || '') ? 'Foundations' : null;
-        const r = await db.prepare(`INSERT INTO packages (client_id, label, size, eval_included, phase, purchased_on, expires_on, amount_cents,
-            square_order_id, square_payment_id, buyer_name, buyer_email, buyer_phone, square_customer_id, note)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(square_order_id) DO NOTHING`)
-          .bind(clientId, pkg.label, pkg.size, pkg.evalIncluded, phase, day, plusMonths(day, 12), pay.amount_money?.amount ?? null,
-            order.id, pay.id, cust?.name || null, cust?.email || null, cust?.phone || null, cust?.id || null, note).run();
-        if (!r.meta.changes) continue;
-        run.report.packages++;
-        if (!clientId) {
-          run.report.unmatched++;
-          run.alerts.push(`New purchase that isn't matched to a client yet: ${pkg.label}, ${cust?.name || cust?.email || 'unknown buyer'} (${day}). Match it on the admin home page.`);
-        }
-      }
+      for (const pay of todo) await savePurchase(env, pay, orders.find((o) => o.id === pay.order_id), run);
     }
     for (const p of page.payments || []) if (p.created_at > newest) newest = p.created_at;
     cursor = page.cursor;
@@ -220,7 +224,7 @@ async function saveBooking(env, b, run) {
       ON CONFLICT(id) DO UPDATE SET start_at = excluded.start_at, status = excluded.status, cancelled_at = excluded.cancelled_at, updated_at = datetime('now')`)
     .bind(b.id, clientId, b.customer_id || null, cust?.name || null, cust?.email || null, kind, b.start_at, b.status, cancelledAt).run();
   run.report.bookings++;
-  if (!old && !cancelled && kind !== 'evaluation' && Date.parse(b.start_at) > Date.now() - DAY) run.fresh.push(b.id);
+  if (!old && !cancelled && Date.parse(b.start_at) > Date.now() - DAY) run.fresh.push(b.id);
 }
 
 /** 2. Bookings: Package Sessions and Prepaid Evaluations from 31 days back to 62 days ahead (Square allows 31 days per request). */
@@ -248,18 +252,27 @@ async function sendAlerts(env, run) {
     if (!claimed.meta.changes) continue;
     const b = await db.prepare('SELECT * FROM square_bookings WHERE id = ?').bind(id).first();
     if (!b) continue;
-    const what = b.kind === 'eval' ? 'Prepaid Evaluation' : 'Package Session';
+    const what = KIND_LABEL[b.kind] || b.kind;
     const when = new Date(b.start_at).toLocaleString('en-US', { timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    const who = b.customer_name || b.customer_email || 'Someone';
+    const isEval = b.kind === 'eval' || b.kind === 'evaluation';
     let problem = null;
-    if (!b.client_id) problem = `${b.customer_name || b.customer_email || 'Someone'} booked a ${what} for ${when}, but they don't match a client in the admin, so there's no package to check.`;
-    else {
-      const s = await clientSummary(env, b.client_id);
-      if ((b.kind === 'eval' ? s.evalUnpaid : s.unpaid).some((x) => x.id === b.id)) {
-        const name = (await db.prepare('SELECT name FROM clients WHERE id = ?').bind(b.client_id).first())?.name;
-        problem = b.kind === 'eval'
-          ? `${name} booked a Prepaid Evaluation for ${when}, but has no Evaluation + bundle purchase on file.`
-          : `${name} booked a Package Session for ${when}, but has no sessions left on an active package.`;
+    if (!b.client_id) {
+      problem = isEval
+        ? `${who} booked a ${what} for ${when}, but there's no intake or signed waiver on file under their email or phone. If they did the intake with a different email, match the booking on the admin home page; if not, send them to ${site.url}/intake/ before the visit.`
+        : `${who} booked a ${what} for ${when}, but they don't match a client in the admin, so there's no package to check.`;
+    } else {
+      const name = (await db.prepare('SELECT name FROM clients WHERE id = ?').bind(b.client_id).first())?.name || who;
+      const signed = isEval && (await db.prepare('SELECT 1 FROM intakes WHERE client_id = ? LIMIT 1').bind(b.client_id).first());
+      const s = b.kind === 'evaluation' ? null : await clientSummary(env, b.client_id);
+      const issues = [];
+      if (isEval && !signed) issues.push(`there's no intake or signed waiver on file (send them to ${site.url}/intake/ before the visit)`);
+      if (b.kind === 'eval' && s.evalUnpaid.some((x) => x.id === b.id)) issues.push('there\'s no Evaluation + bundle purchase on file');
+      if (b.kind === 'package' && s.unpaid.some((x) => x.id === b.id)) issues.push('there are no sessions left on an active package');
+      if (b.kind === 'package' && !issues.length && s.packs.some((p) => p.eval_included && !p.expired && !p.evalBooking)) {
+        issues.push('they haven\'t booked the Evaluation from their bundle yet. If this was meant to be their Evaluation, change the service to Prepaid Evaluation in Square');
       }
+      if (issues.length) problem = `${name} booked a ${what} for ${when}, but ${issues.join('; and ')}.`;
     }
     if (problem) alerts.push(problem);
   }
@@ -270,8 +283,8 @@ async function sendAlerts(env, run) {
       headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
       body: JSON.stringify({
         from: env.MAIL_FROM, to: env.MAIL_TO,
-        subject: alerts.length === 1 ? 'Package check: 1 thing to look at' : `Package check: ${alerts.length} things to look at`,
-        text: `${alerts.map((a) => `• ${a}`).join('\n\n')}\n\nAdmin: https://thresholdk9llc.com/admin/\n\nSquare may still need you to cancel or follow up; this email only flags it.`,
+        subject: alerts.length === 1 ? 'Booking check: 1 thing to look at' : `Booking check: ${alerts.length} things to look at`,
+        text: `${alerts.map((a) => `• ${a}`).join('\n\n')}\n\nAdmin: ${site.url}/admin/\n\nSquare may still need you to cancel or follow up; this email only flags it.`,
       }),
     }).then((r) => { if (!r.ok) console.error('alert email', r.status); }).catch((e) => console.error('alert email', e));
     run.report.alerts = alerts.length;
@@ -361,6 +374,9 @@ export async function handleSquareWebhook(request, env, ctx) {
   return new Response('ok');
 }
 
+/** GET from Square; a 404 comes back as null. */
+const getOrNull = (env, path, key) => sq(env, path).then((r) => r[key] || null).catch((e) => (e.status === 404 ? null : Promise.reject(e)));
+
 async function processEvent(env, event) {
   await setting(env, 'webhook_last_at', new Date().toISOString());
   if (!env.SQUARE_ACCESS_TOKEN) return;
@@ -369,12 +385,23 @@ async function processEvent(env, event) {
     // Read the booking back from Square rather than trusting the event body.
     const id = event.data?.object?.booking?.id || String(event.data?.id || '').split(':')[0];
     if (!id) return;
-    const b = await sq(env, `/bookings/${encodeURIComponent(id)}`).then((r) => r.booking).catch((e) => (e.status === 404 ? null : Promise.reject(e)));
+    const b = await getOrNull(env, `/bookings/${encodeURIComponent(id)}`, 'booking');
     if (!b) return; // e.g. Square's test event, which names a made-up booking
     await saveBooking(env, b, run);
+    // A brand-new booking: pick up a purchase made just before it, so a buyer who pays and books right away
+    // isn't flagged as having no sessions.
+    if (run.fresh.length) await syncPurchases(env, run).catch((e) => console.error('purchases before alert', e));
   } else if (String(event.type).startsWith('payment.')) {
-    if (event.data?.object?.payment?.status && event.data.object.payment.status !== 'COMPLETED') return;
-    await syncPurchases(env, run);
+    const id = event.data?.object?.payment?.id || event.data?.id;
+    if (!id) return;
+    const pay = await getOrNull(env, `/payments/${encodeURIComponent(id)}`, 'payment');
+    if (!pay || pay.status !== 'COMPLETED' || !pay.order_id) return;
+    if (pay.location_id && pay.location_id !== LOCATION_ID) return;
+    const known = await env.DB.prepare('SELECT 1 FROM packages WHERE square_order_id = ?').bind(pay.order_id).first();
+    if (known) return;
+    // Looked up by id, so a bank payment that clears days later is still credited.
+    const order = ((await sq(env, '/orders/batch-retrieve', { location_id: LOCATION_ID, order_ids: [pay.order_id] })).orders || [])[0];
+    await savePurchase(env, pay, order, run);
   } else return;
   await sendAlerts(env, run);
 }
