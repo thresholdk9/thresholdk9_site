@@ -62,8 +62,8 @@ Drafting rules for Stevie's notes and plans: `docs/field-notes-style.md`.
      no-show = used. Stevie can override any booking. Email alert for a booking with no package behind it,
      a booking from an unknown customer, or an unmatched purchase.
    - Packages can be added by hand (Venmo, Ascension, comps, sessions used before tracking).
-   - Open: the payment links' "Phase: Foundations or Crossing?" answer. Where Square stores it on the order isn't
-     confirmed yet; the sync reads the order/payment note if present, otherwise Stevie sets Phase by hand.
+   - Phase: Stevie sets it on each package in the admin. The "Phase: Foundations or Crossing?" checkout question was
+     removed from the 6/12 payment links on Dec 9 (Services page now has one "Purchase sessions" button → /start/).
    - Square purchase → package credited automatically (6 or 12 sessions, expires 12 months after purchase).
    - Package Session booked → session counted; alert Stevie if the client has none left.
    - Shown in the admin and on the Client Page.
