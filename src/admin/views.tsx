@@ -4,6 +4,7 @@ import { SECTIONS } from '../intake-fields.js';
 import { DogSessions } from './sessions';
 import { Attention, PackagesCard } from './packages';
 import { AddDog, ClientPageCard, ContactEdit, DogEdit, RemoveClient } from './clients';
+import { longDay, rabiesState } from '../rabies.js';
 
 const TZ = 'America/Denver';
 // D1 stores UTC as "YYYY-MM-DD HH:MM:SS"; show it in Colorado time.
@@ -89,7 +90,7 @@ const ClientRow = ({ r }: { r: any }) => (
   </a>
 );
 
-export const Dashboard = (p: { fresh: any[]; counts: Record<string, number>; att: any; sync: any; q: Record<string, string> }) => (
+export const Dashboard = (p: { fresh: any[]; counts: Record<string, number>; att: any; sync: any; rabies: any[]; q: Record<string, string> }) => (
   <Layout title="Home">
     <h1>Hi Stevie</h1>
     <div class="stats">
@@ -103,6 +104,7 @@ export const Dashboard = (p: { fresh: any[]; counts: Record<string, number>; att
         : <p class="muted">Nothing new. New intakes from the website appear here automatically.</p>}
     </section>
     <Attention a={p.att} s={p.sync} q={p.q} />
+    <RabiesCard rows={p.rabies} />
   </Layout>
 );
 
@@ -184,7 +186,7 @@ export const ClientPage = (p: { c: any; dogs: any[]; intakes: any[]; docs: any[]
         const intake = p.intakes.find((i) => i.dog_id === d.id);
         const a = intake ? JSON.parse(intake.answers) : {};
         return (
-          <section class="card">
+          <section class="card" id={`dog-card-${d.id}`}>
             <div class="dog-head">
               <div class="dog-photo-spot">
                 <DogPhoto id={d.id} name={d.name} photoKey={d.photo_key} size="lg" />
@@ -201,9 +203,14 @@ export const ClientPage = (p: { c: any; dogs: any[]; intakes: any[]; docs: any[]
               </div>
             </div>
             <DogSessions dog={d} sessions={(p.sessions || []).filter((s) => s.dog_id === d.id)} />
-            <form class="inline" method="post" action={`/admin/dogs/${d.id}/rabies`}>
-              <label>Rabies vaccine good until <input type="date" name="rabies_expires" value={d.rabies_expires || ''} /></label>
+            <h3>Rabies vaccine <RabiesPill d={d} /></h3>
+            <form class="rabies-form" method="post" action={`/admin/dogs/${d.id}/rabies`} enctype="multipart/form-data">
+              <div class="fields-2">
+                <label>Good until (from the certificate)<input type="date" name="rabies_expires" value={d.rabies_expires || ''} /></label>
+                <label>New certificate <span class="hint">Optional. Photo or PDF.</span><input type="file" name="cert" accept="image/*,application/pdf" /></label>
+              </div>
               <button class="btn small ghost">Save</button>
+              <span class="muted small"> {d.rabies_reminded_at ? `Reminder emailed ${when(d.rabies_reminded_at, false)}${d.rabies_overdue_at ? `; "expired" email ${when(d.rabies_overdue_at, false)}` : ''}. A new date resets reminders.` : 'The client is emailed 30 days before this date, and again if it passes.'}</span>
             </form>
             <h3>Documents</h3>
             <ul class="docs">{docs.map((x) => <li><a href={`/admin/files/${x.id}`} target="_blank" rel="noopener">{x.label}</a> <span class="muted small">{when(x.created_at, false)}</span></li>)}</ul>
@@ -220,8 +227,45 @@ export const ClientPage = (p: { c: any; dogs: any[]; intakes: any[]; docs: any[]
   );
 };
 
+const RABIES_PILL: Record<string, [string, string]> = { soon: ['Expires soon', 'amber'], expired: ['Expired', 'red'], none: ['No date entered', 'amber'] };
+const RabiesPill = ({ d }: { d: any }) => {
+  const p = RABIES_PILL[rabiesState(d.rabies_expires)];
+  return p ? <span class={`pill ${p[1]}`}>{p[0]}</span> : null;
+};
+
+/** Home page: dogs whose rabies vaccine expires within 30 days, has expired, or has no date entered. */
+export const RabiesCard = ({ rows }: { rows: any[] }) => {
+  const dated = rows.filter((r) => r.state !== 'none');
+  const undated = rows.filter((r) => r.state === 'none');
+  return (
+    <section class="card" id="rabies">
+      <h2>Rabies vaccines</h2>
+      {!rows.length && <p class="muted">Nothing due. Dogs show up here 30 days before their rabies vaccine expires.</p>}
+      {dated.length > 0 && <div class="rows">{dated.map((r) => (
+        <a class="row" href={`/admin/clients/${r.client_id}#dog-card-${r.id}`}>
+          <span class="row-main"><strong>{r.name}</strong> <span class="muted">· {r.client_name}</span></span>
+          <span class="row-sub">
+            <span class={`pill ${r.state === 'expired' ? 'red' : 'amber'}`}>{r.state === 'expired' ? 'Expired' : 'Expires'} {longDay(r.rabies_expires)}</span>
+            {r.newCert ? <span class="pill active">New certificate uploaded: enter its date</span>
+              : <span class="muted small">{r.rabies_overdue_at ? 'Both reminders sent' : r.rabies_reminded_at ? 'Reminder sent' : 'Reminder goes out within the hour'}</span>}
+          </span>
+        </a>))}</div>}
+      {undated.length > 0 && <>
+        <h3>No "good until" date entered</h3>
+        <p class="muted small">Reminders need the date from the certificate. Open the dog's card and enter it.</p>
+        <div class="rows">{undated.map((r) => (
+          <a class="row" href={`/admin/clients/${r.client_id}#dog-card-${r.id}`}>
+            <span class="row-main"><strong>{r.name}</strong> <span class="muted">· {r.client_name}</span></span>
+            <span class="row-sub">{r.last_cert ? <span class="muted small">Certificate on file</span> : <span class="pill amber">No certificate</span>}</span>
+          </a>))}</div>
+      </>}
+    </section>
+  );
+};
+
 const SAVED: Record<string, string> = { added: 'Client added.', 'page-emailed': 'Client page link emailed.', 'new-link': 'New link made. The old one no longer works.' };
 const ERRORS: Record<string, string> = {
+  cert: "That certificate couldn't be used. Please choose a photo or PDF under 15 MB. The date was saved.",
   mail: "The email didn't go out. Try again in a minute; if it keeps failing, tell Claudia.",
   nomail: 'Email isn\'t set up (RESEND_API_KEY secret in Cloudflare).',
   contact: 'Contact details need a name and a valid email.',

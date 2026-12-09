@@ -15,6 +15,7 @@ import admin from './admin/app.tsx';
 import clientPage from './client-page.tsx';
 import { syncAndRecord } from './packages.js';
 import { ensureSchema } from './db.js';
+import { sendRabiesReminders } from './rabies.js';
 
 const TURNSTILE_TEST_SECRET = '1x0000000000000000000000000000000AA';
 
@@ -42,10 +43,12 @@ export default {
   },
 
   // Every hour (wrangler.jsonc → triggers): new package purchases and bookings from Square.
+  // Also sends rabies reminders that are due (src/rabies.js).
   async scheduled(event, env, ctx) {
-    if (!env.DB || !env.SQUARE_ACCESS_TOKEN) return;
+    if (!env.DB) return;
     await ensureSchema(env);
-    ctx.waitUntil(syncAndRecord(env));
+    if (env.SQUARE_ACCESS_TOKEN) ctx.waitUntil(syncAndRecord(env));
+    ctx.waitUntil(sendRabiesReminders(env).catch((e) => console.error('rabies', e)));
   },
 };
 

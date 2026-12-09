@@ -130,6 +130,11 @@ const MIGRATIONS = [
     `ALTER TABLE sessions ADD COLUMN emailed_at TEXT`,     // last "Your Integration Plan is ready" email
     `ALTER TABLE clients ADD COLUMN page_emailed_at TEXT`, // last time the page link was emailed to the client
   ],
+  // 6: rabies reminders (Dec 2026). Both reset when Stevie enters a new "good until" date.
+  [
+    `ALTER TABLE dogs ADD COLUMN rabies_reminded_at TEXT`, // "expires soon" email sent (30 days ahead)
+    `ALTER TABLE dogs ADD COLUMN rabies_overdue_at TEXT`,  // "has expired" email sent
+  ],
 ];
 
 let schemaReady = false;

@@ -162,3 +162,4 @@ details.card > summary h2.danger { color: var(--red); }
 .pill.published { color: var(--green); }
 .published-line { margin: .75rem 0 .25rem; }
 .card button.link { color: var(--lilac); text-decoration: underline; }
+.rabies-form { margin-bottom: .5rem; } .rabies-form input[type=file] { padding: .45rem; } h3 .pill { margin-left: .4rem; vertical-align: middle; }

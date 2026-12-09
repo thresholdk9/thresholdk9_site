@@ -7,8 +7,9 @@ import { ClientPage, ClientsList, Dashboard, LoginPage, NotReady } from './views
 import sessions from './sessions';
 import clientsAdmin from './clients';
 import packages, { attention, clientSummary, syncStatus } from './packages';
+import { rabiesList, saveRabiesCert } from '../rabies.js';
 
-type Env = { DB: D1Database; FILES: R2Bucket; ADMIN_PASSWORD?: string; SESSION_SECRET?: string; ANTHROPIC_API_KEY?: string; ANTHROPIC_BASE_URL?: string; SQUARE_ACCESS_TOKEN?: string };
+type Env = { DB: D1Database; FILES: R2Bucket; RESEND_API_KEY?: string; MAIL_FROM?: string; MAIL_TO?: string; ADMIN_PASSWORD?: string; SESSION_SECRET?: string; ANTHROPIC_API_KEY?: string; ANTHROPIC_BASE_URL?: string; SQUARE_ACCESS_TOKEN?: string };
 const app = new Hono<{ Bindings: Env }>();
 
 app.use('/admin/*', async (c, next) => {
@@ -58,8 +59,8 @@ app.get('/admin/', async (c) => {
   const db = c.env.DB;
   const fresh = (await db.prepare(`${CLIENT_ROWS} WHERE c.status = 'new' GROUP BY c.id ORDER BY last_intake DESC`).all()).results;
   const counts = Object.fromEntries((await db.prepare('SELECT status, count(*) n FROM clients GROUP BY status').all()).results.map((r: any) => [r.status, r.n]));
-  const [att, sync] = await Promise.all([attention(c.env), syncStatus(c.env)]);
-  return c.html(<Dashboard fresh={fresh} counts={counts} att={att} sync={sync} q={c.req.query()} />);
+  const [att, sync, rabies] = await Promise.all([attention(c.env), syncStatus(c.env), rabiesList(c.env)]);
+  return c.html(<Dashboard fresh={fresh} counts={counts} att={att} sync={sync} rabies={rabies} q={c.req.query()} />);
 });
 
 app.get('/admin/clients', async (c) => {
@@ -102,12 +103,19 @@ app.post('/admin/clients/:id', async (c) => {
   return c.redirect(`/admin/clients/${id}?saved=1`);
 });
 
+// Rabies: the "good until" date from the certificate, and optionally the certificate itself.
+// A new date resets the reminders (src/rabies.js), so the next ones go out 30 days before it.
 app.post('/admin/dogs/:id/rabies', async (c) => {
   const id = Number(c.req.param('id'));
   const f = await c.req.parseBody();
+  const dog: any = await c.env.DB.prepare('SELECT * FROM dogs WHERE id = ?').bind(id).first();
+  if (!dog) return c.notFound();
   const date = /^\d{4}-\d{2}-\d{2}$/.test(String(f.rabies_expires)) ? String(f.rabies_expires) : null;
-  const dog: any = await c.env.DB.prepare('UPDATE dogs SET rabies_expires = ? WHERE id = ? RETURNING client_id').bind(date, id).first();
-  return dog ? c.redirect(`/admin/clients/${dog.client_id}?saved=1`) : c.notFound();
+  if (date !== dog.rabies_expires) {
+    await c.env.DB.prepare('UPDATE dogs SET rabies_expires = ?, rabies_reminded_at = NULL, rabies_overdue_at = NULL WHERE id = ?').bind(date, id).run();
+  }
+  const cert = await saveRabiesCert(c.env, dog, f.cert, 'added by Stevie');
+  return c.redirect(`/admin/clients/${dog.client_id}?${cert === 'bad' ? 'err=cert' : 'saved=1'}#dog-card-${id}`);
 });
 
 // Dog photo. The browser shrinks it to about 1200px before uploading (src/assets/admin.js), so phone photos stay small.

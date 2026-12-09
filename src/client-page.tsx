@@ -7,8 +7,9 @@ import site from '../site.json';
 import { ensureSchema } from './db.js';
 import { clientSummary, KIND_LABEL, sessionsLeft } from './packages.js';
 import { PlanCopy } from './admin/sessions';
+import { rabiesState, saveRabiesCert } from './rabies.js';
 
-type Env = { DB: D1Database; FILES: R2Bucket };
+type Env = { DB: D1Database; FILES: R2Bucket; RESEND_API_KEY?: string; RESEND_URL?: string; MAIL_FROM?: string; MAIL_TO?: string };
 const app = new Hono<{ Bindings: Env }>();
 const TZ = 'America/Denver';
 
@@ -36,13 +37,35 @@ app.get('/client/:token', async (c) => {
   const client = await byToken(db, c.req.param('token'));
   if (!client) return c.html(<NotFound />, 404);
   const [dogs, plans, docs] = await db.batch([
-    db.prepare('SELECT id, name, photo_key, rabies_expires FROM dogs WHERE client_id = ? ORDER BY id').bind(client.id),
+    db.prepare('SELECT id, name, photo_key, rabies_expires, rabies_reminded_at FROM dogs WHERE client_id = ? ORDER BY id').bind(client.id),
     db.prepare(`SELECT id, dog_id, session_no, session_date, plan, published_at FROM sessions
       WHERE client_id = ? AND published_at IS NOT NULL AND plan IS NOT NULL ORDER BY session_date DESC, id DESC`).bind(client.id),
     db.prepare(`SELECT id, dog_id, kind, label, created_at FROM documents WHERE client_id = ? AND kind IN ('agreement', 'rabies') ORDER BY id DESC`).bind(client.id),
   ]);
   const sum = await clientSummary(c.env, client.id);
-  return c.html(<ClientHome client={client} dogs={dogs.results} plans={plans.results} docs={docs.results} sum={sum} base={`/client/${client.token}`} />);
+  return c.html(<ClientHome client={client} dogs={dogs.results} plans={plans.results} docs={docs.results} sum={sum} base={`/client/${client.token}`} q={c.req.query()} />);
+});
+
+// New rabies certificate from the client. Stevie gets an email to check it and enter the new "good until" date.
+app.post('/client/:token/dogs/:id/rabies', async (c) => {
+  const client = await byToken(c.env.DB, c.req.param('token'));
+  if (!client) return c.html(<NotFound />, 404);
+  const dog: any = await c.env.DB.prepare('SELECT * FROM dogs WHERE id = ? AND client_id = ?').bind(Number(c.req.param('id')), client.id).first();
+  if (!dog) return c.html(<NotFound />, 404);
+  const f = await c.req.parseBody();
+  const r = await saveRabiesCert(c.env, dog, f.cert, 'uploaded');
+  if (r !== 'ok') return c.redirect(`/client/${client.token}?cert=${r}#rabies`);
+  if (c.env.RESEND_API_KEY) {
+    const admin = `${new URL(c.req.url).origin}/admin/clients/${client.id}#dog-card-${dog.id}`;
+    await fetch(c.env.RESEND_URL || 'https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${c.env.RESEND_API_KEY}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ from: c.env.MAIL_FROM, to: c.env.MAIL_TO, reply_to: client.email,
+        subject: `New rabies certificate: ${dog.name} (${client.name})`,
+        text: `${client.name} uploaded a new rabies certificate for ${dog.name}.\n\nOpen it and enter its "good until" date on ${dog.name}'s card:\n${admin}\n\nUntil the date is updated, ${dog.name} stays on the rabies list on your admin home page.` }),
+    }).then((x) => { if (!x.ok) console.error('cert notice', x.status); }).catch((e) => console.error('cert notice', e));
+  }
+  return c.redirect(`/client/${client.token}?cert=ok#rabies`);
 });
 
 app.get('/client/:token/plan/:sid', async (c) => {
@@ -119,7 +142,7 @@ const Photo = ({ base, d, size }: { base: string; d: any; size: string }) =>
   d.photo_key ? <img class={`cp-photo ${size}`} src={`${base}/dogs/${d.id}/photo?v=${encodeURIComponent(d.photo_key)}`} alt={`Photo of ${d.name}`} />
     : <span class={`cp-photo ${size} empty`} aria-hidden="true">{(d.name || '?').charAt(0).toUpperCase()}</span>;
 
-const ClientHome = ({ client, dogs, plans, docs, sum, base }: { client: any; dogs: any[]; plans: any[]; docs: any[]; sum: any; base: string }) => {
+const ClientHome = ({ client, dogs, plans, docs, sum, base, q }: { client: any; dogs: any[]; plans: any[]; docs: any[]; sum: any; base: string; q: Record<string, string> }) => {
   const now = Date.now();
   const upcoming = (sum.bookings as any[]).filter((b) => ['PENDING', 'ACCEPTED'].includes(b.status) && Date.parse(b.start_at) > now)
     .sort((a, b) => a.start_at.localeCompare(b.start_at));
@@ -175,11 +198,38 @@ const ClientHome = ({ client, dogs, plans, docs, sum, base }: { client: any; dog
         ) : <p class="cp-muted">After a session with homework, Stevie posts your Integration Plan here.</p>}
       </section>
 
+      {dogs.length > 0 && (
+        <section class="cp-card" id="rabies">
+          <h2>Rabies vaccine</h2>
+          {q.cert === 'ok' && <p class="cp-ok">Thank you! Stevie will check the certificate and update the date.</p>}
+          {q.cert === 'bad' && <p class="cp-warn">That file couldn't be used. Please choose a photo or PDF under 15 MB.</p>}
+          {q.cert === 'none' && <p class="cp-warn">Please choose a photo or PDF of the certificate first.</p>}
+          {dogs.map((d) => {
+            const state = rabiesState(d.rabies_expires);
+            const sent = docs.some((x) => x.kind === 'rabies' && x.dog_id === d.id && d.rabies_reminded_at && x.created_at > d.rabies_reminded_at);
+            return (
+              <div class="cp-rabies">
+                <p class={state === 'expired' || state === 'soon' ? 'cp-due' : ''}>
+                  <strong>{d.name}:</strong>{' '}
+                  {state === 'none' ? 'Stevie will add the date from your certificate.'
+                    : state === 'expired' ? `expired ${longDay(d.rabies_expires)}.`
+                    : `good until ${longDay(d.rabies_expires)}.`}
+                  {sent ? ' New certificate received; Stevie will update the date.' : state === 'expired' || state === 'soon' ? ' Please upload the new certificate.' : ''}
+                </p>
+                <form method="post" action={`${base}/dogs/${d.id}/rabies`} enctype="multipart/form-data" class="cp-upload">
+                  <label>New certificate for {d.name} <span class="cp-small cp-muted">(photo or PDF)</span>
+                    <input type="file" name="cert" accept="image/*,application/pdf" required /></label>
+                  <button class="cp-btn small">Upload</button>
+                </form>
+              </div>);
+          })}
+        </section>
+      )}
+
       {docs.length > 0 && (
         <section class="cp-card">
           <h2>Documents on file</h2>
           <ul class="cp-list">{docs.map((x) => <li><a href={`${base}/files/${x.id}`} target="_blank" rel="noopener noreferrer">{x.label}</a></li>)}</ul>
-          {dogs.filter((d) => d.rabies_expires).map((d) => <p class="cp-small cp-muted">{d.name}'s rabies vaccine is good until {longDay(d.rabies_expires)}.</p>)}
         </section>
       )}
     </Shell>
