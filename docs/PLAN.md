@@ -17,7 +17,7 @@ Save this file in the repo (suggested: `docs/PLAN.md`) and reference it from `CL
 | Hosting | Owned static site on Cloudflare (free). Repo lives in Stevie's GitHub (`thresholdk9`). |
 | Booking, payments, client texting | **Square free plan**, in Stevie's own Square account (not Claudia's Krazy Island account). |
 | PocketSuite | **Not used.** Never went live; its phone number is abandoned. |
-| Squarespace | Being retired. Domain `thresholdk9training.com` is currently registered there. |
+| Squarespace | Being retired. Old domain `thresholdk9training.com` is registered there (redirects to `thresholdk9llc.com` since Dec 9; let it lapse Apr 2027). |
 | Payment processor | Square only (no Stripe) unless Square's recurring invoices can't handle Ascension autopay. |
 | Intake form + waiver | Live **on the website**, not in Square, because Square Free can't *require* a signature or hold custom fields. |
 | Logins | All accounts use the business email `thresholdk9llc@gmail.com`. Two-factor codes on Claudia's phone; backup codes in the shared Apple Passwords group. |
@@ -201,6 +201,7 @@ Build in this order. Each item lists what "done" means.
 ## 4. Domain & email [C] + [CC]
 
 1. **[C]** Confirm whether the Squarespace domain is tied to the site plan **before cancelling anything** on Squarespace.
+   - **Dec 9:** the site moved to `thresholdk9llc.com` (registered on Stevie's Cloudflare). The steps below describe the original setup on the old domain; the same setup was repeated on the new one.
 2. **[C/CC]** Add `thresholdk9training.com` to Stevie's Cloudflare account:
    - Change nameservers at Squarespace to Cloudflare (registration stays at Squarespace for now), **or** transfer the registration to Cloudflare later.
    - Recreate any DNS records first, especially email-related ones.
