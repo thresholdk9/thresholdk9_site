@@ -268,3 +268,7 @@ textarea { min-height: 9rem; resize: vertical; }
   .hero-copy .lede { font-size: 1.25rem; margin-bottom: 0.7em; }
   .hero-copy .btn-row { margin-top: 1.1rem; }
 }
+
+/* Square booking widgets */
+.square-embed { margin: 1.5rem 0 2rem; min-height: 200px; }
+.square-embed iframe { max-width: 100%; }
