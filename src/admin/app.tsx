@@ -5,8 +5,9 @@ import { ensureSchema } from '../db.js';
 import { checkPassword, endSession, isAdmin, startSession } from './auth.js';
 import { ClientPage, ClientsList, Dashboard, LoginPage, NotReady } from './views';
 import sessions from './sessions';
+import packages, { attention, clientSummary, syncStatus } from './packages';
 
-type Env = { DB: D1Database; FILES: R2Bucket; ADMIN_PASSWORD?: string; SESSION_SECRET?: string; ANTHROPIC_API_KEY?: string; ANTHROPIC_BASE_URL?: string };
+type Env = { DB: D1Database; FILES: R2Bucket; ADMIN_PASSWORD?: string; SESSION_SECRET?: string; ANTHROPIC_API_KEY?: string; ANTHROPIC_BASE_URL?: string; SQUARE_ACCESS_TOKEN?: string };
 const app = new Hono<{ Bindings: Env }>();
 
 app.use('/admin/*', async (c, next) => {
@@ -53,7 +54,8 @@ app.get('/admin/', async (c) => {
   const db = c.env.DB;
   const fresh = (await db.prepare(`${CLIENT_ROWS} WHERE c.status = 'new' GROUP BY c.id ORDER BY last_intake DESC`).all()).results;
   const counts = Object.fromEntries((await db.prepare('SELECT status, count(*) n FROM clients GROUP BY status').all()).results.map((r: any) => [r.status, r.n]));
-  return c.html(<Dashboard fresh={fresh} counts={counts} />);
+  const [att, sync] = await Promise.all([attention(c.env), syncStatus(c.env)]);
+  return c.html(<Dashboard fresh={fresh} counts={counts} att={att} sync={sync} q={c.req.query()} />);
 });
 
 app.get('/admin/clients', async (c) => {
@@ -82,7 +84,9 @@ app.get('/admin/clients/:id', async (c) => {
     db.prepare('SELECT * FROM documents WHERE client_id = ? ORDER BY id DESC').bind(id),
     db.prepare('SELECT id, dog_id, session_no, session_date, notes_status, plan_status FROM sessions WHERE client_id = ? ORDER BY session_date DESC, id DESC').bind(id),
   ]);
-  return c.html(<ClientPage c={client} dogs={dogs.results} intakes={intakes.results} docs={docs.results} sessions={sess.results} saved={c.req.query('saved') === '1'} photoError={c.req.query('photo') === 'bad'} />);
+  const [sum, sync] = await Promise.all([clientSummary(c.env, id), syncStatus(c.env)]);
+  return c.html(<ClientPage c={client} dogs={dogs.results} intakes={intakes.results} docs={docs.results} sessions={sess.results} saved={c.req.query('saved') === '1'} photoError={c.req.query('photo') === 'bad'}
+    sum={sum} sync={sync} q={c.req.query()} />);
 });
 
 app.post('/admin/clients/:id', async (c) => {
@@ -147,5 +151,7 @@ app.get('/admin/files/:id', async (c) => {
 
 // Training sessions: Field Notes → Integration Plan (src/admin/sessions.tsx).
 app.route('/', sessions);
+// Package tracker (src/admin/packages.tsx, src/packages.js).
+app.route('/', packages);
 
 export default app;

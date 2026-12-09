@@ -25,8 +25,8 @@ Drafting rules for Stevie's notes and plans: `docs/field-notes-style.md`.
 | Add / edit / remove clients by hand (existing clients who never did the website intake) | 🔜 Next |
 | Private Client Pages (secret link per client) | 🔜 Next |
 | Rabies expiry reminders | 🔜 Next |
-| Field Notes → Integration Plan (AI drafting), first version | 🧪 Built Dec 9, waiting for Claudia's OK to go live |
-| Package tracker (sessions used/left, 12-month expiry, auto-credited from Square) | ⏳ Waiting on a Square developer app for Stevie |
+| Field Notes → Integration Plan (AI drafting), first version | ✅ Live Dec 9 (client copy: brand design, prints on letter pages) |
+| Package tracker (sessions used/left, 12-month expiry, auto-credited from Square) | 🧪 Built Dec 9 (`src/packages.js`, `src/admin/packages.tsx`); checks Square hourly |
 
 ## Phase 1, remaining, in build order
 
@@ -53,7 +53,17 @@ Drafting rules for Stevie's notes and plans: `docs/field-notes-style.md`.
      - **Protocol + Shadow/Veil library**, seeded from her 6 sample dogs (written generically), grows from her edits.
        (For now her finished plans serve as the examples.)
      - Dashboard reminder if a session has no published plan after 48 hours (if she wants it).
-5. **Package tracker** (needs a Square developer app, see "Waiting on")
+5. **Package tracker** (built Dec 9)
+   - How it works: every hour (cron at :17) and on "Check Square now", the Worker reads completed payments
+     (line items named "N-Session …" = a package; "Evaluation" in the name = Eval included) and Package Session /
+     Prepaid Evaluation bookings from 31 days back to 62 days ahead. Read-only; it never changes Square.
+   - Buyers are matched to clients by Square customer, email, then phone. Unmatched ones wait on the admin home page.
+   - Counting: oldest unexpired package first. Cancelled 48+ hours ahead or by Stevie = not used; late cancel or
+     no-show = used. Stevie can override any booking. Email alert for a booking with no package behind it,
+     a booking from an unknown customer, or an unmatched purchase.
+   - Packages can be added by hand (Venmo, Ascension, comps, sessions used before tracking).
+   - Open: the payment links' "Phase: Foundations or Crossing?" answer. Where Square stores it on the order isn't
+     confirmed yet; the sync reads the order/payment note if present, otherwise Stevie sets Phase by hand.
    - Square purchase → package credited automatically (6 or 12 sessions, expires 12 months after purchase).
    - Package Session booked → session counted; alert Stevie if the client has none left.
    - Shown in the admin and on the Client Page.
@@ -62,7 +72,7 @@ Drafting rules for Stevie's notes and plans: `docs/field-notes-style.md`.
 
 | What | Who | Why |
 |---|---|---|
-| Square developer app for Stevie: access token, location ID, webhook signature key | Claudia | Package tracker and Client Page "next session". Same steps as Krazy Island's README step C. |
+| ~~Square developer app~~ Done Dec 9: Production token saved as `SQUARE_ACCESS_TOKEN`. No webhook: the tracker checks Square every hour instead. | | |
 
 ## Phase 2 (Claudia's list, Dec 6)
 1. Person-to-person payments (Venmo, PayPal, Cash App, etc.) like Krazy Island, plus recording those payments.

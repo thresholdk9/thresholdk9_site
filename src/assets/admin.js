@@ -91,3 +91,6 @@ document.querySelectorAll('.plan-form').forEach((form) => {
     if (b && window.confirm('Remove this row?')) b.closest('.plan-row').remove();
   });
 });
+
+// Dropdowns with class "auto" (package tracker: does this booking use a session?) save as soon as they change.
+document.querySelectorAll('select.auto').forEach((sel) => sel.addEventListener('change', () => sel.form.submit()));

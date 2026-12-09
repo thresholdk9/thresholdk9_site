@@ -129,3 +129,20 @@ pre.notes-view { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.5 
 .danger { color: var(--red) !important; }
 .card h3:first-child, .head h3 { margin: 0; }
 .card .head + .rows, .card .head + p { margin-top: .25rem; }
+
+/* Package tracker */
+.sync-line { margin-top: .75rem; }
+.sync-line p { margin: .25rem 0; }
+.inline-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+.inline-row select { flex: 1 1 220px; width: auto; margin: 0; }
+.match-row { border-top: 1px solid var(--line); padding: .6rem 0; }
+.match-row p { margin: 0 0 .4rem; }
+details.pkg { border-top: 1px solid var(--line); padding: .6rem 0; }
+details.pkg > summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .35rem 1rem; cursor: pointer; list-style: none; }
+details.pkg > summary::-webkit-details-marker { display: none; }
+details.pkg[open] > summary { margin-bottom: .6rem; }
+details.pkg.add > summary .link { color: var(--lilac); text-decoration: underline; }
+.pkg-form .actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+label.check { display: flex; gap: .5rem; align-items: center; }
+label.check input { width: auto; margin: 0; }
+.bookings .override select { width: auto; margin: 0; padding: .3rem .5rem; font-size: .85rem; }

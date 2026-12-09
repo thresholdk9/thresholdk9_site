@@ -2,6 +2,7 @@
 // Admin pages (server-rendered HTML; no app to install). Styles: src/assets/admin.css.
 import { SECTIONS } from '../intake-fields.js';
 import { DogSessions } from './sessions';
+import { Attention, PackagesCard } from './packages';
 
 const TZ = 'America/Denver';
 // D1 stores UTC as "YYYY-MM-DD HH:MM:SS"; show it in Colorado time.
@@ -87,7 +88,7 @@ const ClientRow = ({ r }: { r: any }) => (
   </a>
 );
 
-export const Dashboard = (p: { fresh: any[]; counts: Record<string, number> }) => (
+export const Dashboard = (p: { fresh: any[]; counts: Record<string, number>; att: any; sync: any; q: Record<string, string> }) => (
   <Layout title="Home">
     <h1>Hi Stevie</h1>
     <div class="stats">
@@ -100,6 +101,7 @@ export const Dashboard = (p: { fresh: any[]; counts: Record<string, number> }) =
       {p.fresh.length ? <div class="rows">{p.fresh.map((r) => <ClientRow r={r} />)}</div>
         : <p class="muted">Nothing new. New intakes from the website appear here automatically.</p>}
     </section>
+    <Attention a={p.att} s={p.sync} q={p.q} />
   </Layout>
 );
 
@@ -131,7 +133,7 @@ const Answers = ({ a }: { a: Record<string, string> }) => (
   </div>
 );
 
-export const ClientPage = (p: { c: any; dogs: any[]; intakes: any[]; docs: any[]; sessions?: any[]; saved?: boolean; photoError?: boolean }) => {
+export const ClientPage = (p: { c: any; dogs: any[]; intakes: any[]; docs: any[]; sessions?: any[]; saved?: boolean; photoError?: boolean; sum: any; sync: any; q: Record<string, string> }) => {
   const { c } = p;
   return (
     <Layout title={c.name}>
@@ -169,6 +171,8 @@ export const ClientPage = (p: { c: any; dogs: any[]; intakes: any[]; docs: any[]
           </form>
         </section>
       </div>
+
+      <PackagesCard client={c} sum={p.sum} s={p.sync} q={p.q} />
 
       {p.dogs.map((d) => {
         const docs = p.docs.filter((x) => x.dog_id === d.id);

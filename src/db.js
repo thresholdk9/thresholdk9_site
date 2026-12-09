@@ -89,6 +89,41 @@ const MIGRATIONS = [
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     )`,
   ],
+  // 4: package tracker, fed from Square every hour (Dec 2026)
+  [
+    `CREATE TABLE packages (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      client_id INTEGER REFERENCES clients(id),  -- NULL until a Square purchase is matched to a client
+      label TEXT NOT NULL,                   -- e.g. "Threshold Evaluation + 6-Session Bundle"
+      size INTEGER NOT NULL,                 -- training sessions included
+      eval_included INTEGER NOT NULL DEFAULT 0,
+      phase TEXT,                            -- Foundations | Crossing | Ascension | other (Stevie sets it)
+      purchased_on TEXT NOT NULL,            -- YYYY-MM-DD (Colorado date)
+      expires_on TEXT NOT NULL,              -- purchase + 12 months unless changed
+      used_before INTEGER NOT NULL DEFAULT 0, -- sessions used before tracking started, or not booked through Square
+      amount_cents INTEGER,
+      square_order_id TEXT UNIQUE, square_payment_id TEXT,
+      buyer_name TEXT, buyer_email TEXT, buyer_phone TEXT, square_customer_id TEXT,
+      note TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`,
+    `CREATE INDEX packages_client ON packages (client_id)`,
+    `CREATE TABLE square_bookings (
+      id TEXT PRIMARY KEY,                   -- Square booking id
+      client_id INTEGER REFERENCES clients(id),
+      square_customer_id TEXT, customer_name TEXT, customer_email TEXT,
+      kind TEXT NOT NULL,                    -- package (Package Session) | eval (Prepaid Evaluation)
+      start_at TEXT NOT NULL,                -- ISO UTC
+      status TEXT NOT NULL,                  -- Square status: PENDING, ACCEPTED, CANCELLED_BY_CUSTOMER, CANCELLED_BY_SELLER, DECLINED, NO_SHOW
+      cancelled_at TEXT,
+      override INTEGER,                      -- Stevie's call: 1 counts, 0 doesn't, NULL = follow the 48-hour rule
+      alerted INTEGER NOT NULL DEFAULT 0,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`,
+    `CREATE INDEX square_bookings_client ON square_bookings (client_id)`,
+    `ALTER TABLE clients ADD COLUMN square_customer_id TEXT`,
+    `CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT)`,
+  ],
 ];
 
 let schemaReady = false;

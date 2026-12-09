@@ -19,6 +19,8 @@
   "d1_databases": [{ "binding": "DB", "database_name": "thresholdk9-db" }],
   "r2_buckets": [{ "binding": "FILES" }],
   "observability": { "enabled": true },
+  // Package tracker: checks Square for new purchases and bookings every hour, at :17 (src/packages.js).
+  "triggers": { "crons": ["17 * * * *"] },
   // Lets the Worker read docs/field-notes-style.md as text: the style guide is the AI drafting prompt, so it has one home.
   "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": true }]
 }

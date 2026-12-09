@@ -6,11 +6,14 @@
 //   TURNSTILE_SECRET  secret. Without it the Cloudflare test key is used (accepts the test widget only).
 //   SHEET_WEBHOOK_URL optional secret. Google Apps Script web app URL; each intake is added as a row.
 //   ADMIN_PASSWORD    secret. Stevie's login for /admin.
+//   SQUARE_ACCESS_TOKEN secret. Stevie's Square developer app (Production). Package tracker, checked hourly.
 //   MAIL_TO / MAIL_FROM are plain vars set in wrangler.jsonc.
 // Bindings: DB (D1 database) and FILES (R2 storage) hold the client files for the admin.
 
 import { handleIntake } from './intake.js';
 import admin from './admin/app.tsx';
+import { syncAndRecord } from './packages.js';
+import { ensureSchema } from './db.js';
 
 const TURNSTILE_TEST_SECRET = '1x0000000000000000000000000000000AA';
 
@@ -34,6 +37,13 @@ export default {
       }
     }
     return env.ASSETS.fetch(request);
+  },
+
+  // Every hour (wrangler.jsonc → triggers): new package purchases and bookings from Square.
+  async scheduled(event, env, ctx) {
+    if (!env.DB || !env.SQUARE_ACCESS_TOKEN) return;
+    await ensureSchema(env);
+    ctx.waitUntil(syncAndRecord(env));
   },
 };
 
