@@ -11,7 +11,7 @@ Static marketing site for Threshold K9 LLC (Stevie Rossi, dog training, Longmont
 - `site.json`: single source of truth for prices, email, phone, service area, and `indexable`. Pages use `{{key}}` placeholders.
 - `node build.js` builds everything into `dist/`. `npm run preview` builds and serves it locally.
 - Deploys happen automatically: Cloudflare Workers Builds deploys every push to `main`. Test URL: https://thresholdk9-site.thresholdk9llc.workers.dev
-- The site stays `noindex` until launch (`"indexable": false` in `site.json`).
+- Launched Dec 9 (`"indexable": true` in `site.json`). Pages with `"noindex": true` stay out of search and the sitemap.
 
 ## Progress against docs/PLAN.md
 
@@ -29,12 +29,13 @@ Static marketing site for Threshold K9 LLC (Stevie Rossi, dog training, Longmont
   - Client copy email only delivers after the domain is verified in Resend (until then only Stevie's copy arrives).
   - Google Sheet: Claudia to set up `docs/intake-sheet.gs` and add `SHEET_WEBHOOK_URL` secret. Optional; email is the primary record.
   - Waiver questions for Stevie: Section 10 version (neutral vs force-free); Section 15 refunds unused sessions if Stevie ends services for safety reasons (exception to "no refunds"; left as written).
-- [ ] §4 Domain + email, then 3.8 launch SEO.
+- [x] §4 Domain + email, then 3.8 launch SEO.
   - Done Dec 6: domain on Stevie's Cloudflare (nameservers changed at Squarespace; registration stays there, renews Apr 2027). Custom domains `thresholdk9training.com` + `www` on the Worker; Redirect Rule www → root. Email Routing `stevie@` + `hello@` → Gmail (tested). Resend domain verified; `MAIL_FROM` = hello@ (client intake copies now send). DMARC `p=none`.
   - Real Turnstile widget live Dec 6.
   - Payment links redirect to the real domain; public email = stevie@ (Dec 6).
   - Dec 9: moved to `thresholdk9llc.com` (bought on Stevie's Cloudflare). Worker custom domains for both domains; Email Routing `stevie@` + `hello@` on the new domain (tested); Resend verified; `MAIL_FROM` = hello@thresholdk9llc.com; Turnstile hostname added; Square payment links redirect + support email, Square location email/website updated. Old domain: Redirect Rule → `https://thresholdk9llc.com` + path (301); keep its Email Routing until it lapses (renews Apr 2027 at Squarespace; plan is to let it lapse). Square location type = Mobile (booking pages show "We'll come to you", no address).
-  - Left: launch (`indexable: true`).
+  - LAUNCHED Dec 9: `indexable: true`; LocalBusiness JSON-LD on the homepage (built in build.js from `site.json` → `areaServed`, `sameAs`; city/region only, no street address); robots.txt blocks /admin and /api/. Old domain auto-renew off at Squarespace (Dec 9).
+  - Left: Cloudflare Web Analytics (Claudia, dashboard), Google Search Console + sitemap, Google Business Profile (service-area, hidden address).
 - [x] Backend phase 1 start live Dec 6 (see `docs/BACKEND.md`): `/admin` login (`ADMIN_PASSWORD` secret), client + dog files from intakes, document storage, dog photos. D1 `thresholdk9-db` and R2 `thresholdk9-site-files` were auto-created by the build (needed D1 Edit on the build token and R2 enabled on the account).
   - Next in phase 1: Field Notes → Homework (waiting on: Claude API account for Stevie, Gemini/Gem export), package tracker, Private Client Pages.
 

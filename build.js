@@ -23,6 +23,25 @@ fs.mkdirSync('dist', { recursive: true });
 fs.cpSync('src/assets', 'dist/assets', { recursive: true });
 
 const layout = fs.readFileSync('src/layout.html', 'utf8');
+
+// Business details for Google (homepage only). Service-area business: city and region only, never a street address.
+const businessJsonLd = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'LocalBusiness',
+  '@id': site.url + '/#business',
+  name: site.name,
+  legalName: site.legalName,
+  description: 'In-home behavior and service dog training for reactive, aggressive and bite-history dogs, plus owner-trained service dog development.',
+  url: site.url + '/',
+  email: site.email,
+  ...(site.phone ? { telephone: site.phone } : {}),
+  image: site.url + '/assets/img/og.jpg',
+  logo: site.url + '/assets/img/logo-horizontal.png',
+  founder: { '@type': 'Person', name: 'Stevie Rossi' },
+  address: { '@type': 'PostalAddress', addressLocality: 'Longmont', addressRegion: 'CO', addressCountry: 'US' },
+  areaServed: site.areaServed.map((name) => ({ '@type': 'City', name })),
+  ...(site.sameAs && site.sameAs.length ? { sameAs: site.sameAs } : {}),
+});
 const urls = [];
 
 for (const file of fs.readdirSync('src/pages').filter((f) => f.endsWith('.html'))) {
@@ -31,6 +50,7 @@ for (const file of fs.readdirSync('src/pages').filter((f) => f.endsWith('.html')
   if (!match) throw new Error(`${file} is missing its front-matter comment`);
   const meta = JSON.parse(match[1]);
   const vars = { ...site, ...meta, canonical: site.url + meta.path };
+  vars.jsonld = meta.path === '/' ? `<script type="application/ld+json">${businessJsonLd}</script>` : '';
   // Flatten nested settings (e.g. payLinks.eval6) so pages can use {{payLinks.eval6}}.
   for (const [k, v] of Object.entries(site)) {
     if (v && typeof v === 'object') for (const [k2, v2] of Object.entries(v)) vars[k + '.' + k2] = v2;
@@ -51,7 +71,7 @@ for (const file of fs.readdirSync('src/pages').filter((f) => f.endsWith('.html')
   if (!meta.noindex) urls.push(site.url + meta.path);
 }
 
-fs.writeFileSync('dist/robots.txt', site.indexable ? `User-agent: *\nAllow: /\nSitemap: ${site.url}/sitemap.xml\n` : 'User-agent: *\nDisallow: /\n');
+fs.writeFileSync('dist/robots.txt', site.indexable ? `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nSitemap: ${site.url}/sitemap.xml\n` : 'User-agent: *\nDisallow: /\n');
 fs.writeFileSync(
   'dist/sitemap.xml',
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${u}</loc></url>`).join('\n')}\n</urlset>\n`
