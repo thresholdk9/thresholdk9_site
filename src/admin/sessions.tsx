@@ -374,7 +374,7 @@ export const SessionPage = (p: { s: any; dog: any; client: any; pages: any[]; pr
               <h3>The Forward Path</h3>
               <div class="fields-2">
                 <label>Next session<input type="text" name="next_session" value={plan.next_session} /></label>
-                <label>Primary North Star Goal <span class="hint">Optional, one sentence.</span><input type="text" name="north_star" value={plan.north_star} /></label>
+                <label>North Star <span class="hint">Optional, one line.</span><input type="text" name="north_star" value={plan.north_star} /></label>
               </div>
               <label>Resources needed <span class="hint">Optional. Only shows on the client copy if filled in.</span><textarea name="resources" rows={2}>{plan.resources}</textarea></label>
               <div class="actions">
@@ -409,42 +409,51 @@ export const SessionPage = (p: { s: any; dog: any; client: any; pages: any[]; pr
 };
 
 // Client copy of the plan: light, printable, no admin chrome.
+/** Steps already numbered by hand or by the draft ("1. …", "- …") lose that prefix; the list numbers them. */
+const stripNumber = (x: string) => x.replace(/^\s*(\d+\s*[.)]|[-•*➢❖])\s*/, '');
+
 export const PlanCopy = ({ s, dog, client, plan }: { s: any; dog: any; client: any; plan: any }) => (
   <html lang="en">
     <head>
       <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex,nofollow" />
-      <title>{`${dog.name} Session ${s.session_no || ''} Integration Plan`}</title>
+      <title>{`${dog.name} · Integration Plan · Session ${s.session_no || ''}`}</title>
       <link rel="stylesheet" href="/assets/plan.css" />
     </head>
     <body>
       <main class="plan">
-        <p class="noprint"><button onclick="window.print()">Save as PDF or print</button></p>
-        <h1>THRESHOLD K9 // INTEGRATION PLAN</h1>
-        <p class="meta">{dog.name} · Session {s.session_no || ''}{s.session_date ? ` · ${prettyDate(s.session_date)}` : ''}</p>
-        <h2>1. The Weekly Intention</h2>
-        <p>{plan.weekly_intention}</p>
-        <h2>2. Integration Data Table</h2>
-        <table>
-          <thead><tr><th>CUE/BEHAVIOR</th><th>3D FOCUS (Dist, Dur, Distract)</th><th>GOAL MARKER / CRITERIA</th><th>SHADOW / VEIL</th></tr></thead>
-          <tbody>{plan.rows.map((r: any) => (
-            <tr><td class="cue" data-label="Cue">{r.cue_behavior}</td><td data-label="3D Focus">{r.focus_3d}</td><td data-label="Goal">{r.criteria}</td>
-              <td class="sv" data-label="Shadow / Veil">{r.shadow && <span>Shadow: {r.shadow}</span>}{r.veil && <span>Veil: {r.veil}</span>}</td></tr>))}
-          </tbody>
-        </table>
-        <div class="defs">
-          <p><strong>The Shadow:</strong> {SHADOW_TEXT}</p>
-          <p><strong>The Veil:</strong> {VEIL_TEXT}</p>
-        </div>
-        <h2>3. The Protocol (How-To)</h2>
-        <ul class="protocol">{plan.rows.filter((r: any) => r.steps?.length).map((r: any) => (
-          <li>{r.cue_behavior}<ul>{r.steps.map((x: string) => <li>{x}</li>)}</ul></li>))}
-        </ul>
-        <h2>4. The Forward Path</h2>
-        <div class="forward">
-          {plan.next_session && <p><strong>Next Session:</strong> {plan.next_session}</p>}
-          {plan.resources && <p><strong>Resources Needed:</strong> {plan.resources}</p>}
-          {plan.north_star && <p><strong>Primary North Star Goal:</strong> {plan.north_star}</p>}
-        </div>
+        <p class="noprint"><button onclick="window.print()">Print or save as PDF</button></p>
+        <header>
+          <p class="brand">THRESHOLD K9</p>
+          <h1>Integration Plan</h1>
+          <p class="meta">{dog.name} · {s.handler || client.name} · Session {s.session_no || ''}{s.session_date ? ` · ${prettyDate(s.session_date)}` : ''}</p>
+        </header>
+        <section><h2>The Weekly Intention</h2><p class="intention">{plan.weekly_intention}</p></section>
+        <section>
+          <h2>Integration Data</h2>
+          <table>
+            <colgroup><col class="c-cue" /><col class="c-3d" /><col class="c-goal" /><col class="c-sv" /></colgroup>
+            <thead><tr><th>CUE/BEHAVIOR</th><th>3D FOCUS (Dist, Dur, Distract)</th><th>GOAL MARKER / CRITERIA</th><th>SHADOW/VEIL</th></tr></thead>
+            <tbody>{plan.rows.map((r: any) => (
+              <tr><td class="cue"><strong>{r.cue_behavior}</strong></td><td data-label="3D Focus">{r.focus_3d}</td><td data-label="Goal">{r.criteria}</td>
+                <td class="sv">{r.shadow && <p><strong>Shadow:</strong> {r.shadow}</p>}{r.veil && <p><strong>Veil:</strong> {r.veil}</p>}</td></tr>))}
+            </tbody>
+          </table>
+          <div class="defs">
+            <p><strong>The Shadow:</strong> {SHADOW_TEXT}</p>
+            <p><strong>The Veil:</strong> {VEIL_TEXT}</p>
+          </div>
+        </section>
+        <section>
+          <h2>The Protocol (How-To)</h2>
+          {plan.rows.filter((r: any) => r.steps?.length).map((r: any) => (<div class="protocol"><h3>{r.cue_behavior}</h3><ol>{r.steps.map((x: string) => <li>{stripNumber(x)}</li>)}</ol></div>))}
+        </section>
+        <section>
+          <h2>The Forward Path</h2>
+          {plan.next_session && <p><strong>Next session:</strong> {plan.next_session}</p>}
+          {plan.resources && <p><strong>Resources needed:</strong> {plan.resources}</p>}
+          {plan.north_star && <p class="north"><strong>North Star:</strong> {plan.north_star}</p>}
+        </section>
+        <footer>Threshold K9 LLC · Longmont, Colorado · thresholdk9llc.com</footer>
       </main>
     </body>
   </html>

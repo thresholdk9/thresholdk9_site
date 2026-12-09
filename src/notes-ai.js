@@ -206,7 +206,7 @@ export async function draftPlan(env, ctx) {
 - rows: one per line of the Field Notes Integration table, in the same order, keeping her cues and numbers.
 - criteria: one or two short plain sentences, e.g. "Hold on the blanket for 15-45 seconds." or "M&R the exact moment all four paws are on the floor."
 - shadow / veil: a few words each for what they look like for this dog in that exercise, e.g. Shadow "Hovering, tense posture." Veil "Repeated jumping, pawing, or scratching." (The general definitions are added to the plan automatically; don't repeat them.)
-- steps: the Protocol (How-To) for that row, usually 2 to 5 steps, one short action each, using this dog's cues and numbers. A step can start with a short label and a colon (e.g. "Load the Clicker: Offer a treat and click the moment it goes in his mouth.").
+- steps: the Protocol (How-To) for that row, usually 2 to 5 steps, one short action each, without numbers or bullets (the list numbers them), using this dog's cues and numbers. A step can start with a short label and a colon (e.g. "Load the Clicker: Offer a treat and click the moment it goes in his mouth.").
 - Leave a [bracketed blank] only where the handler can't follow the step without the missing detail, and use as few as possible. If a detail isn't in the notes and the step works without it, leave it out instead.
 - next_session: the date and time only, or "Pending scheduling". Don't list audit targets; those stay in the Field Notes.
 - resources: only gear the handler needs to get; empty string otherwise. north_star: one sentence, or an empty string if nothing fits.
