@@ -42,7 +42,8 @@ Static marketing site for Threshold K9 LLC (Stevie Rossi, dog training, Longmont
   - Dec 9: package tracker built (`src/packages.js`, `src/admin/packages.tsx`): reads Square hourly with the `SQUARE_ACCESS_TOKEN` secret (Stevie's developer app, Production). Local testing: `.dev.vars` points `SQUARE_BASE_URL` at a stand-in server.
   - Dec 9: client admin basics live (`src/admin/clients.tsx`): add a client by hand, edit contact and dog details, add/remove a dog, remove a client (Square packages/bookings go back to unmatched). No Square customer import (Claudia: not needed).
   - Dec 9: Private Client Pages live (`src/client-page.tsx`, `/client/<token>`): upcoming sessions, sessions left, published plans, agreement + rabies cert. Session page: "Publish & email client" / "Publish without emailing" / "Email again" / "Take off client page". Client emails via `src/mail.js` (reply-to stevie@). Threshold Evaluation bookings now read from Square (kind `evaluation`, never counted). Local testing: `.dev.vars` `RESEND_URL` → stand-in server.
-  - Next in phase 1: rabies reminders.
+  - Dec 9: rabies reminders live (`src/rabies.js`): admin home "Rabies vaccines" list; hourly check emails the client 30 days before the "good until" date and once more after it passes (clients not marked past), plus a summary to Stevie; new date resets reminders. Certificate upload on the dog card and on the client page (Stevie gets an email). The cron now runs even without the Square token.
+  - Phase 1 done. Remaining ideas: review-request email (needs the Google review link), Protocol/Shadow-Veil library, phase 2 list in `docs/BACKEND.md`.
 
 ## Secrets and settings
 

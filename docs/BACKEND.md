@@ -24,7 +24,7 @@ Drafting rules for Stevie's notes and plans: `docs/field-notes-style.md`.
 | Dog photos (from the intake or uploaded in the admin) | ✅ Live Dec 6 |
 | Add / edit / remove clients by hand (existing clients who never did the website intake) | ✅ Live Dec 9 |
 | Private Client Pages (secret link per client) + publish & email plans | ✅ Live Dec 9 |
-| Rabies expiry reminders | 🔜 Next |
+| Rabies expiry reminders (dashboard list, client emails, certificate upload) | ✅ Live Dec 9 |
 | Field Notes → Integration Plan (AI drafting), first version | ✅ Live Dec 9 (client copy: brand design, prints on letter pages) |
 | Package tracker (sessions used/left, 12-month expiry, auto-credited from Square) | ✅ Live Dec 9 (`src/packages.js`, `src/admin/packages.tsx`); checks Square hourly |
 
@@ -40,8 +40,10 @@ Drafting rules for Stevie's notes and plans: `docs/field-notes-style.md`.
    - Never shows Field Notes, Stevie's private notes or unpublished plans. noindex, no-referrer, not cached.
    - Admin client page: Open / Copy link / Email link to client / Make a new link (old link stops working).
    - Threshold Evaluation (paid at booking) bookings are read from Square so a new client's first visit shows; never counted.
-3. **Rabies expiry reminders** (no waiting)
-   - Flag on the dashboard 30 days before the "good until" date; optional reminder email to the client.
+3. **Rabies expiry reminders** (live Dec 9: `src/rabies.js`)
+   - Admin home "Rabies vaccines" list: expiring within 30 days, expired, or no date entered (clients not marked past).
+   - Automatic emails (hourly check): to the client 30 days before the date, and once more after it passes; summary to Stevie.
+     Entering a new date resets them. Client uploads the new certificate on their client page (Stevie gets an email) or replies.
 4. **Field Notes → Integration Plan** (first version built Dec 9: `src/admin/sessions.tsx`, `src/notes-ai.js`)
    - Done: session per dog (details, typed/dictated notes, photos of handwritten pages) → **Draft Field Notes** →
      edit → **Draft Integration Plan** (four fixed columns + Shadow/Veil, Protocol per row, Forward Path) → edit →
