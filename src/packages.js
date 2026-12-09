@@ -14,7 +14,10 @@
 // - A Prepaid Evaluation booking uses the Evaluation in an Evaluation + bundle purchase.
 
 export const LOCATION_ID = 'LWXF819RKPSJX';
-export const SERVICES = { S7IAWL4QLNZLGYABAXC36GKD: 'package', ENV5FXEAJ3IKGTM7PFKVHPGV: 'eval' }; // Package Session, Prepaid Evaluation
+// Package Session, Prepaid Evaluation, and the pay-at-booking Threshold Evaluation. The last one is only read so
+// it shows as the next session on the client's page; it never counts against a package and never triggers an alert.
+export const SERVICES = { S7IAWL4QLNZLGYABAXC36GKD: 'package', ENV5FXEAJ3IKGTM7PFKVHPGV: 'eval', '2FO4JJTXVKUGD4JJR3IFNGLE': 'evaluation' };
+export const KIND_LABEL = { package: 'Package Session', eval: 'Prepaid Evaluation', evaluation: 'Threshold Evaluation' };
 const START = '2026-11-16T00:00:00Z'; // the payment links went live Nov 16
 const API = 'https://connect.squareup.com/v2';
 const TZ = 'America/Denver';
@@ -63,7 +66,7 @@ export function summarize(packages, bookings, today = coloradoDate()) {
   const evalUnpaid = [];
   const counted = new Set();
   for (const b of bookings.slice().sort((a, b) => a.start_at.localeCompare(b.start_at))) {
-    if (!counts(b)) continue;
+    if (b.kind === 'evaluation' || !counts(b)) continue; // paid at booking: nothing to count
     counted.add(b.id);
     const day = coloradoDate(b.start_at);
     if (b.kind === 'eval') {
@@ -223,7 +226,7 @@ export async function syncSquare(env) {
           .bind(b.id, clientId, b.customer_id || null, cust?.name || null, cust?.email || null, kind, b.start_at, b.status, cancelledAt).run();
         report.bookings++;
         if (clientId) touched.add(clientId);
-        if (!old && !cancelled && Date.parse(b.start_at) > now - DAY) fresh.push(b.id);
+        if (!old && !cancelled && kind !== 'evaluation' && Date.parse(b.start_at) > now - DAY) fresh.push(b.id);
       }
       bc = page.cursor;
     } while (bc);

@@ -124,6 +124,12 @@ const MIGRATIONS = [
     `ALTER TABLE clients ADD COLUMN square_customer_id TEXT`,
     `CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT)`,
   ],
+  // 5: Private Client Pages: plans Stevie has published, and when emails went out (Dec 2026)
+  [
+    `ALTER TABLE sessions ADD COLUMN published_at TEXT`,   // set when the plan is on the client's page; NULL = not shown
+    `ALTER TABLE sessions ADD COLUMN emailed_at TEXT`,     // last "Your Integration Plan is ready" email
+    `ALTER TABLE clients ADD COLUMN page_emailed_at TEXT`, // last time the page link was emailed to the client
+  ],
 ];
 
 let schemaReady = false;

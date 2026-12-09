@@ -154,3 +154,11 @@ details.pkg.edit form { border: 1px solid var(--line); border-radius: 12px; padd
 details.card > summary h2.danger { color: var(--red); }
 .btn.danger-btn { background: var(--red); color: #fff; }
 .fields-city { display: grid; gap: 0 .75rem; grid-template-columns: 1fr 6.5rem; }
+
+/* Client page card */
+.link-box { margin: .5rem 0; }
+.link-box code { display: block; background: var(--night); border: 1px solid var(--line); border-radius: 10px; padding: .5rem .7rem; font-size: .85rem; overflow-wrap: anywhere; color: var(--silver); }
+#client-page form { margin: 0; display: inline; }
+.pill.published { color: var(--green); }
+.published-line { margin: .75rem 0 .25rem; }
+.card button.link { color: var(--lilac); text-decoration: underline; }

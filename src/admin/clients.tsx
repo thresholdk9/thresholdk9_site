@@ -4,9 +4,10 @@
 import { Hono } from 'hono';
 import { randomToken } from '../db.js';
 import { forgetPage } from '../notes-ai.js';
+import { firstName, mailReady, sendClientEmail } from '../mail.js';
 import { Layout } from './views';
 
-type Env = { DB: D1Database; FILES: R2Bucket; ANTHROPIC_API_KEY?: string; ANTHROPIC_BASE_URL?: string };
+type Env = { DB: D1Database; FILES: R2Bucket; ANTHROPIC_API_KEY?: string; ANTHROPIC_BASE_URL?: string; RESEND_API_KEY?: string; MAIL_FROM?: string };
 const app = new Hono<{ Bindings: Env }>();
 
 const str = (v: any, max = 200) => String(Array.isArray(v) ? v[0] ?? '' : v ?? '').trim().slice(0, max);
@@ -109,6 +110,35 @@ app.post('/admin/dogs/:id/delete', async (c) => {
   return c.redirect(`/admin/clients/${dog.client_id}?saved=1`);
 });
 
+// ---------- Private Client Page (src/client-page.tsx) ----------
+export const pageUrl = (origin: string, c: any) => `${origin}/client/${c.token}`;
+
+app.post('/admin/clients/:id/page-email', async (c) => {
+  const id = Number(c.req.param('id'));
+  const client: any = await c.env.DB.prepare('SELECT * FROM clients WHERE id = ?').bind(id).first();
+  if (!client) return c.notFound();
+  if (!mailReady(c.env)) return c.redirect(`/admin/clients/${id}?err=nomail#client-page`);
+  const dogs = (await c.env.DB.prepare('SELECT name FROM dogs WHERE client_id = ? ORDER BY id').bind(id).all()).results.map((d: any) => d.name).join(' & ');
+  try {
+    await sendClientEmail(c.env, {
+      to: client.email, subject: 'Your Threshold K9 client page',
+      lines: [`Hi ${firstName(client.name)},`,
+        `Here's your private client page${dogs ? ` for ${dogs}` : ''}. It has your upcoming sessions, sessions left, your homework (Integration Plans) after each session, and your signed agreement.`],
+      button: { text: 'Open your client page', href: pageUrl(new URL(c.req.url).origin, client) },
+      after: ['Bookmark it or keep this email. The link is private to you, so please don\'t share it.'],
+    });
+  } catch (e) { console.error('page email', e); return c.redirect(`/admin/clients/${id}?err=mail#client-page`); }
+  await c.env.DB.prepare(`UPDATE clients SET page_emailed_at = datetime('now') WHERE id = ?`).bind(id).run();
+  return c.redirect(`/admin/clients/${id}?saved=page-emailed#client-page`);
+});
+
+// A fresh link, if the old one was forwarded or shared. The old link stops working right away.
+app.post('/admin/clients/:id/new-link', async (c) => {
+  const id = Number(c.req.param('id'));
+  await c.env.DB.prepare('UPDATE clients SET token = ?, page_emailed_at = NULL WHERE id = ?').bind(randomToken(), id).run();
+  return c.redirect(`/admin/clients/${id}?saved=new-link#client-page`);
+});
+
 // ---------- remove a whole client ----------
 // Everything in the file goes, including stored files. Square purchases and bookings stay in the
 // package tracker, unassigned, so a real purchase is never lost; it shows up under "Purchases to match" again.
@@ -209,6 +239,30 @@ const NewClient = ({ f, error, dupId }: { f: any; error?: string; dupId?: number
         <button class="btn">Add client</button>
       </form>
     </Layout>
+  );
+};
+
+export const ClientPageCard = ({ c, origin, published }: { c: any; origin: string; published: number }) => {
+  const url = pageUrl(origin, c);
+  return (
+    <section class="card" id="client-page">
+      <div class="head"><h2>Client page</h2><span class="muted small">{published} {published === 1 ? 'plan' : 'plans'} published</span></div>
+      <p class="muted small">Their private page: upcoming sessions, sessions left, published plans and signed agreement. Never your Field Notes or private notes.</p>
+      <p class="link-box"><code>{url}</code></p>
+      <div class="actions">
+        <a class="btn small ghost" href={url} target="_blank" rel="noopener">Open</a>
+        <button type="button" class="btn small ghost" data-copy={url}>Copy link</button>
+        <form method="post" action={`/admin/clients/${c.id}/page-email`}>
+          <button class="btn small" data-confirm={`Email ${c.name} (${c.email}) a link to their client page?`}>Email link to client</button>
+        </form>
+      </div>
+      <p class="muted small">{c.page_emailed_at ? `Link emailed ${new Date(c.page_emailed_at.replace(' ', 'T') + 'Z').toLocaleDateString('en-US', { timeZone: 'America/Denver', month: 'short', day: 'numeric', year: 'numeric' })}. ` : 'Link not emailed yet. '}
+        Plan emails include the link too.</p>
+      <form method="post" action={`/admin/clients/${c.id}/new-link`}>
+        <button class="link small" data-confirm="Make a new link? The old one stops working right away, so send the client the new one.">Make a new link</button>
+        <span class="muted small"> (if the link got shared)</span>
+      </form>
+    </section>
   );
 };
 

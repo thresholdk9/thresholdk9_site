@@ -1,0 +1,41 @@
+/* Private Client Pages (/client/…). Same colors and fonts as the website (site.css). */
+:root {
+  --night: #0b0612; --shadow: #160a24; --purple: #a761e0; --lilac: #d4c3e5; --silver: #eaeaee; --steel: #b4b1bd;
+  --line: rgba(212, 195, 229, 0.18);
+  --serif: "Playfair Display", Georgia, serif; --sans: "Montserrat", "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--night); color: var(--silver); font: 16px/1.6 var(--sans); }
+a { color: var(--lilac); }
+.cp-top { padding: 14px 16px; border-bottom: 1px solid var(--line); text-align: center; }
+.cp-top img { height: 64px; width: auto; }
+.cp-wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 8px; }
+h1, h2 { font-family: var(--serif); font-weight: 600; line-height: 1.2; }
+h1 { font-size: 2rem; margin: 0 0 .3rem; }
+h2 { font-size: 1.3rem; margin: 0 0 .8rem; color: var(--lilac); }
+.cp-hello { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 20px; margin-bottom: 24px; }
+.cp-photos { display: flex; gap: 10px; }
+.cp-eyebrow { margin: 0; text-transform: uppercase; letter-spacing: .14em; font-size: .75rem; color: var(--purple); font-weight: 600; }
+.cp-sub { margin: 0; color: var(--steel); }
+.cp-photo { display: inline-flex; align-items: center; justify-content: center; object-fit: cover; border-radius: 20px; border: 1px solid var(--line); }
+.cp-photo.lg { width: 120px; height: 120px; font-size: 3rem; }
+.cp-photo.empty { background: linear-gradient(135deg, var(--shadow), #2a1442); color: var(--lilac); font-family: var(--serif); }
+.cp-card { background: var(--shadow); border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin-bottom: 16px; }
+.cp-muted { color: var(--steel); }
+.cp-small { font-size: .85rem; }
+.cp-list { margin: 0; padding-left: 1.1rem; }
+.cp-list li { margin: .35rem 0; }
+.cp-actions { margin: 1rem 0 .5rem; }
+.cp-btn { display: inline-block; background: var(--purple); color: #fff; text-decoration: none; font-weight: 600; padding: .7rem 1.4rem; border-radius: 999px; }
+.cp-big { margin: 0 0 .5rem; color: var(--steel); }
+.cp-big b { font-size: 2.2rem; color: var(--silver); font-family: var(--serif); margin-right: .2rem; }
+.cp-plans { list-style: none; margin: 0; padding: 0; }
+.cp-plans li + li { border-top: 1px solid var(--line); }
+.cp-plans a { display: block; padding: .8rem .2rem; text-decoration: none; color: var(--silver); }
+.cp-plans a:hover { background: rgba(167, 97, 224, .08); }
+.cp-plan-head { display: block; }
+.cp-plan-head strong { color: var(--lilac); }
+.cp-plan-sub { display: block; color: var(--steel); font-size: .92rem; margin-top: .15rem; }
+.cp-foot { max-width: 760px; margin: 0 auto; padding: 8px 16px 40px; color: var(--steel); font-size: .85rem; text-align: center; }
+.cp-foot p { margin: .3rem 0; }
+@media (max-width: 520px) { h1 { font-size: 1.6rem; } .cp-photo.lg { width: 96px; height: 96px; } }

@@ -24,7 +24,8 @@ ul.steps li { list-style-type: "➢  "; margin: .2rem 0; }
 ul.steps li::marker { color: var(--accent); }
 .north { font-style: italic; }
 footer { margin-top: 2rem; padding-top: .75rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .8rem; }
-.noprint { text-align: right; margin: 0 0 .5rem; }
+.noprint { display: flex; justify-content: flex-end; align-items: center; gap: 1rem; margin: 0 0 .5rem; }
+.noprint .back { margin-right: auto; color: var(--accent); }
 .noprint button { font: inherit; background: var(--accent); color: #fff; border: 0; border-radius: 999px; padding: .5rem 1.1rem; cursor: pointer; }
 
 /* Phone screens only (never when printing): one card per cue. */

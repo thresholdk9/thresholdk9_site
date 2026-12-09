@@ -86,11 +86,11 @@ app.get('/admin/clients/:id', async (c) => {
     db.prepare('SELECT * FROM dogs WHERE client_id = ? ORDER BY id').bind(id),
     db.prepare('SELECT * FROM intakes WHERE client_id = ? ORDER BY id DESC').bind(id),
     db.prepare('SELECT * FROM documents WHERE client_id = ? ORDER BY id DESC').bind(id),
-    db.prepare('SELECT id, dog_id, session_no, session_date, notes_status, plan_status FROM sessions WHERE client_id = ? ORDER BY session_date DESC, id DESC').bind(id),
+    db.prepare('SELECT id, dog_id, session_no, session_date, notes_status, plan_status, published_at FROM sessions WHERE client_id = ? ORDER BY session_date DESC, id DESC').bind(id),
   ]);
   const [sum, sync] = await Promise.all([clientSummary(c.env, id), syncStatus(c.env)]);
   return c.html(<ClientPage c={client} dogs={dogs.results} intakes={intakes.results} docs={docs.results} sessions={sess.results} saved={c.req.query('saved')} err={c.req.query('err')} other={c.req.query('other')} photoError={c.req.query('photo') === 'bad'}
-    sum={sum} sync={sync} q={c.req.query()} />);
+    sum={sum} sync={sync} q={c.req.query()} origin={new URL(c.req.url).origin} />);
 });
 
 app.post('/admin/clients/:id', async (c) => {

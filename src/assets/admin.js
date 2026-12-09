@@ -94,3 +94,13 @@ document.querySelectorAll('.plan-form').forEach((form) => {
 
 // Dropdowns with class "auto" (package tracker: does this booking use a session?) save as soon as they change.
 document.querySelectorAll('select.auto').forEach((sel) => sel.addEventListener('change', () => sel.form.submit()));
+
+// Copy-to-clipboard buttons (data-copy="text").
+document.querySelectorAll('[data-copy]').forEach((b) => {
+  b.addEventListener('click', async () => {
+    const was = b.textContent;
+    try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied'; }
+    catch (e) { window.prompt('Copy this link:', b.dataset.copy); }
+    setTimeout(() => { b.textContent = was; }, 1500);
+  });
+});

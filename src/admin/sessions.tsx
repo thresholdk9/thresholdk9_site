@@ -4,8 +4,9 @@
 import { Hono } from 'hono';
 import { aiReady, draftFieldNotes, draftPlan, emptyPlan, forgetPage, preUploadPage, SHADOW_TEXT, VEIL_TEXT } from '../notes-ai.js';
 import { DogPhoto, Layout, when } from './views';
+import { firstName, mailReady, sendClientEmail } from '../mail.js';
 
-type Env = { DB: D1Database; FILES: R2Bucket; ANTHROPIC_API_KEY?: string; ANTHROPIC_BASE_URL?: string };
+type Env = { DB: D1Database; FILES: R2Bucket; ANTHROPIC_API_KEY?: string; ANTHROPIC_BASE_URL?: string; RESEND_API_KEY?: string; MAIL_FROM?: string };
 const app = new Hono<{ Bindings: Env }>();
 
 const MAX_PAGE = 15 * 1024 * 1024;
@@ -184,10 +185,43 @@ app.post('/admin/sessions/:id/plan', async (c) => {
     steps: str(cols[5][i], 5000).split('\n').map((x) => x.replace(/^\s*(\d+[.)]|[-•*])\s*/, '').trim()).filter(Boolean),
   })).filter((r) => r.cue_behavior || r.criteria || r.steps.length);
   const plan = { ...emptyPlan(), weekly_intention: str(f.weekly_intention, 1000), rows, next_session: str(f.next_session, 1000), resources: str(f.resources, 2000), north_star: str(f.north_star, 500) };
-  await c.env.DB.prepare(`UPDATE sessions SET plan = ?, plan_status = ?, updated_at = datetime('now') WHERE id = ?`)
-    .bind(JSON.stringify(plan), f.action === 'final' ? 'final' : 'draft', id).run();
-  return c.redirect(`/admin/sessions/${id}?saved=plan#plan`);
+  const action = str(f.action);
+  // Publishing (or anything once published) marks the plan finished: it's what the client sees.
+  const before: any = await c.env.DB.prepare('SELECT plan_status, published_at FROM sessions WHERE id = ?').bind(id).first();
+  const publishing = action === 'publish' || action === 'publish-quiet';
+  const status = action === 'final' || publishing || (before?.published_at && action !== 'unpublish') ? 'final' : 'draft';
+  await c.env.DB.prepare(`UPDATE sessions SET plan = ?, plan_status = ?, updated_at = datetime('now') WHERE id = ?`).bind(JSON.stringify(plan), status, id).run();
+  if (publishing) await c.env.DB.prepare(`UPDATE sessions SET published_at = coalesce(published_at, datetime('now')) WHERE id = ?`).bind(id).run();
+  if (action === 'unpublish') {
+    await c.env.DB.prepare('UPDATE sessions SET published_at = NULL WHERE id = ?').bind(id).run();
+    return c.redirect(`/admin/sessions/${id}?saved=unpublished#plan`);
+  }
+  if (action === 'publish' || action === 'email-again') {
+    const sent = await emailPlan(c.env, id, new URL(c.req.url).origin);
+    if (sent !== true) return c.redirect(`/admin/sessions/${id}?saved=${publishing ? 'published' : 'plan'}&err=${sent}#plan`);
+    return c.redirect(`/admin/sessions/${id}?saved=emailed#plan`);
+  }
+  return c.redirect(`/admin/sessions/${id}?saved=${action === 'publish-quiet' ? 'published' : 'plan'}#plan`);
 });
+
+/** "Your Integration Plan is ready" email to the client, with links to the plan and their client page. */
+async function emailPlan(env: Env, id: number, origin: string): Promise<true | string> {
+  const got = await loadSession(env.DB, id);
+  if (!got) return 'mail';
+  if (!mailReady(env)) return 'nomail';
+  const { s, dog, client } = got;
+  const page = `${origin}/client/${client.token}`;
+  try {
+    await sendClientEmail(env, {
+      to: client.email, subject: `${dog.name}'s Integration Plan is ready`,
+      lines: [`Hi ${firstName(client.name)},`, `${dog.name}'s homework from Session ${s.session_no || ''}${s.session_date ? ` (${prettyDate(s.session_date)})` : ''} is ready. You can print it or save it as a PDF from the page.`],
+      button: { text: 'Open the Integration Plan', href: `${page}/plan/${s.id}` },
+      after: [`All of ${dog.name}'s plans, your upcoming sessions and sessions left are on your private client page: ${page}`, 'Please keep that link to yourself.'],
+    });
+  } catch (e) { console.error('plan email', e); return 'mail'; }
+  await env.DB.prepare(`UPDATE sessions SET emailed_at = datetime('now') WHERE id = ?`).bind(id).run();
+  return true;
+}
 
 // The client copy: printable (Save as PDF from the browser) until Private Client Pages can publish it.
 app.get('/admin/sessions/:id/plan', async (c) => {
@@ -213,6 +247,7 @@ export default app;
 
 const NOTES_STATUS: Record<string, [string, string]> = { none: ['No Field Notes yet', ''], draft: ['Field Notes: draft', 'amber'], final: ['Field Notes: finished', 'active'] };
 const PLAN_STATUS: Record<string, [string, string]> = { none: ['No plan yet', ''], draft: ['Plan: draft', 'amber'], final: ['Plan: finished', 'active'], skip: ['No homework this session', 'past'] };
+const PlanPill = ({ s }: { s: any }) => (s.published_at ? <span class="pill published">Plan: on client page</span> : <Status map={PLAN_STATUS} v={s.plan_status} />);
 const Status = ({ map, v }: { map: Record<string, [string, string]>; v: string }) => <span class={`pill ${map[v]?.[1] || ''}`}>{map[v]?.[0] || v}</span>;
 
 /** Sessions list for one dog, shown on the client page. */
@@ -223,7 +258,7 @@ export const DogSessions = ({ dog, sessions }: { dog: any; sessions: any[] }) =>
       <div class="rows">{sessions.map((s) => (
         <a class="row" href={`/admin/sessions/${s.id}`}>
           <span class="row-main"><strong>Session {s.session_no || '?'}</strong> <span class="muted">· {prettyDate(s.session_date) || 'no date'}</span></span>
-          <span class="row-sub"><Status map={NOTES_STATUS} v={s.notes_status} /><Status map={PLAN_STATUS} v={s.plan_status} /></span>
+          <span class="row-sub"><Status map={NOTES_STATUS} v={s.notes_status} /><PlanPill s={s} /></span>
         </a>))}
       </div>
     ) : <p class="muted small">No sessions yet. Start one after each visit: type or dictate your notes, add photos of your pages, and the Field Notes draft themselves.</p>}
@@ -270,12 +305,15 @@ export const NewSession = ({ dog, client, last }: { dog: any; client: any; last:
 );
 
 const Messages = ({ q }: { q: Record<string, string> }) => {
-  const ok: Record<string, string> = { details: 'Saved.', pages: 'Photos updated.', notes: 'Field Notes saved.', plan: 'Plan saved.', drafted: 'Draft ready. Read it through and edit anything that\'s off.' };
+  const ok: Record<string, string> = { details: 'Saved.', pages: 'Photos updated.', notes: 'Field Notes saved.', plan: 'Plan saved.', drafted: 'Draft ready. Read it through and edit anything that\'s off.',
+    published: 'Published to the client page.', emailed: 'Published and emailed to the client.', unpublished: 'Taken off the client page.' };
   const err: Record<string, string> = {
     nokey: 'AI drafting isn\'t connected: the ANTHROPIC_API_KEY secret is missing in Cloudflare.',
     ai: 'The draft didn\'t come through. Nothing was changed. Try again in a minute; if it keeps failing, tell Claudia.',
     empty: 'Add your notes or a photo of your pages first, then draft.',
     nonotes: 'Draft or write the Field Notes first; the plan is built from them.',
+    mail: 'The email to the client didn\'t go out. Try "Email again" in a minute; if it keeps failing, tell Claudia.',
+    nomail: 'Email isn\'t set up (RESEND_API_KEY secret in Cloudflare), so nothing was sent.',
   };
   return <>
     {q.saved && ok[q.saved] && <p class="ok">{ok[q.saved]}</p>}
@@ -312,7 +350,7 @@ export const SessionPage = (p: { s: any; dog: any; client: any; pages: any[]; pr
       <div class="head">
         <div class="title-photos"><DogPhoto id={dog.id} name={dog.name} photoKey={dog.photo_key} size="md" />
           <h1>{dog.name} · Session {s.session_no || '?'} <span class="muted">· {prettyDate(s.session_date) || 'no date'}</span></h1></div>
-        <span class="flags"><Status map={NOTES_STATUS} v={s.notes_status} /><Status map={PLAN_STATUS} v={s.plan_status} /></span>
+        <span class="flags"><Status map={NOTES_STATUS} v={s.notes_status} /><PlanPill s={s} /></span>
       </div>
       <Messages q={p.q} />
       {!p.aiOn && <p class="warn">AI drafting isn't connected yet (ANTHROPIC_API_KEY secret in Cloudflare). You can still write and save everything by hand.</p>}
@@ -377,12 +415,27 @@ export const SessionPage = (p: { s: any; dog: any; client: any; pages: any[]; pr
                 <label>North Star <span class="hint">Optional, one line.</span><input type="text" name="north_star" value={plan.north_star} /></label>
               </div>
               <label>Resources needed <span class="hint">Optional. Only shows on the client copy if filled in.</span><textarea name="resources" rows={2}>{plan.resources}</textarea></label>
-              <div class="actions">
-                <button class="btn small" name="action" value="save">Save</button>
-                <button class="btn small ghost" name="action" value="final">Save as finished</button>
-                <a class="btn small ghost" href={`/admin/sessions/${s.id}/plan`} target="_blank" rel="noopener">Client copy (print / PDF)</a>
-              </div>
-              <p class="muted small">The Shadow/Veil definitions are added to the client copy automatically. Sending it from the admin comes with the Private Client Pages; for now, save the client copy as a PDF and send it.</p>
+              {s.published_at ? <>
+                <div class="actions">
+                  <button class="btn small" name="action" value="save">Save</button>
+                  <a class="btn small ghost" href={`/admin/sessions/${s.id}/plan`} target="_blank" rel="noopener">Client copy (print / PDF)</a>
+                </div>
+                <p class="published-line"><span class="pill published">On the client page</span> <span class="muted small">since {when(s.published_at, false)}{s.emailed_at ? ` · emailed ${when(s.emailed_at)}` : ' · not emailed'}. Saving changes updates their page right away.</span></p>
+                <div class="actions">
+                  <button class="btn small ghost" name="action" value="email-again" data-confirm={`Email ${client.name} (${client.email}) a link to this plan${s.emailed_at ? ' again' : ''}?`}>{s.emailed_at ? 'Email again' : 'Email to client'}</button>
+                  <button class="link small" name="action" value="unpublish" data-confirm="Take this plan off the client's page? You can publish it again later.">Take off client page</button>
+                </div>
+              </> : <>
+                <div class="actions">
+                  <button class="btn small ghost" name="action" value="save">Save</button>
+                  <a class="btn small ghost" href={`/admin/sessions/${s.id}/plan`} target="_blank" rel="noopener">Client copy (print / PDF)</a>
+                  <button class="btn small" name="action" value="publish"
+                    data-confirm={`${blanks ? `This plan still has ${blanks} [blank${blanks === 1 ? '' : 's'}]. ` : ''}Publish to ${client.name}'s page and email them (${client.email})?`}>Publish &amp; email client</button>
+                </div>
+                <p class="muted small">Publishing saves your changes, marks the plan finished and puts it on the client's page. <button class="link small" name="action" value="publish-quiet"
+                  data-confirm={`${blanks ? `This plan still has ${blanks} [blank${blanks === 1 ? '' : 's'}]. ` : ''}Publish to ${client.name}'s page without emailing them?`}>Publish without emailing</button></p>
+              </>}
+              <p class="muted small">The Shadow/Veil definitions are added to the client copy automatically. "Finished" plans teach future drafts your wording.</p>
             </form>
           ) : <p class="muted">{s.notes ? 'Built from the Field Notes above. Takes about a minute.' : 'Draft the Field Notes first; the plan is built from them.'}</p>}
           <div class="actions">
@@ -412,7 +465,7 @@ export const SessionPage = (p: { s: any; dog: any; client: any; pages: any[]; pr
 /** Steps already numbered or bulleted ("1. …", "- …") lose that prefix; the list adds Stevie's ➢ bullets. */
 const stripNumber = (x: string) => x.replace(/^\s*(\d+\s*[.)]|[-•*➢❖])\s*/, '');
 
-export const PlanCopy = ({ s, dog, client, plan }: { s: any; dog: any; client: any; plan: any }) => (
+export const PlanCopy = ({ s, dog, client, plan, back }: { s: any; dog: any; client: any; plan: any; back?: string }) => (
   <html lang="en">
     <head>
       <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex,nofollow" />
@@ -421,7 +474,7 @@ export const PlanCopy = ({ s, dog, client, plan }: { s: any; dog: any; client: a
     </head>
     <body>
       <main class="plan">
-        <p class="noprint"><button onclick="window.print()">Print or save as PDF</button></p>
+        <p class="noprint">{back && <a class="back" href={back}>← Back to your page</a>}<button onclick="window.print()">Print or save as PDF</button></p>
         <header>
           <p class="brand">THRESHOLD K9</p>
           <h1>Integration Plan</h1>

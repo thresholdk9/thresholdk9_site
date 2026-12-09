@@ -12,6 +12,7 @@
 
 import { handleIntake } from './intake.js';
 import admin from './admin/app.tsx';
+import clientPage from './client-page.tsx';
 import { syncAndRecord } from './packages.js';
 import { ensureSchema } from './db.js';
 
@@ -26,6 +27,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === '/admin' || url.pathname.startsWith('/admin/')) return admin.fetch(request, env, ctx);
+    if (url.pathname.startsWith('/client/')) return clientPage.fetch(request, env, ctx); // Private Client Pages
     const route = routes[url.pathname];
     if (route) {
       if (request.method !== 'POST') return json({ ok: false, error: 'method' }, 405);

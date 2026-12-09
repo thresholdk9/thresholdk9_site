@@ -3,7 +3,7 @@
 import { SECTIONS } from '../intake-fields.js';
 import { DogSessions } from './sessions';
 import { Attention, PackagesCard } from './packages';
-import { AddDog, ContactEdit, DogEdit, RemoveClient } from './clients';
+import { AddDog, ClientPageCard, ContactEdit, DogEdit, RemoveClient } from './clients';
 
 const TZ = 'America/Denver';
 // D1 stores UTC as "YYYY-MM-DD HH:MM:SS"; show it in Colorado time.
@@ -135,7 +135,7 @@ const Answers = ({ a }: { a: Record<string, string> }) => (
   </div>
 );
 
-export const ClientPage = (p: { c: any; dogs: any[]; intakes: any[]; docs: any[]; sessions?: any[]; saved?: string; err?: string; other?: string; photoError?: boolean; sum: any; sync: any; q: Record<string, string> }) => {
+export const ClientPage = (p: { c: any; dogs: any[]; intakes: any[]; docs: any[]; sessions?: any[]; saved?: string; err?: string; other?: string; photoError?: boolean; sum: any; sync: any; q: Record<string, string>; origin: string }) => {
   const { c } = p;
   return (
     <Layout title={c.name}>
@@ -147,7 +147,7 @@ export const ClientPage = (p: { c: any; dogs: any[]; intakes: any[]; docs: any[]
         </div>
         <span class={`pill ${c.status}`}>{STATUS[c.status] || c.status}</span>
       </div>
-      {p.saved && <p class="ok">{p.saved === 'added' ? 'Client added.' : 'Saved.'}</p>}
+      {p.saved && <p class="ok">{SAVED[p.saved] || 'Saved.'}</p>}
       {p.err && <p class="warn">{ERRORS[p.err] || 'Something was missing. Please try again.'}{p.err === 'email' && p.other && <> <a href={`/admin/clients/${p.other}`}>Open their file</a></>}</p>}
       {p.photoError && <p class="warn">That photo couldn't be used. Please choose a JPEG, PNG or HEIC photo under 15 MB.</p>}
 
@@ -176,6 +176,7 @@ export const ClientPage = (p: { c: any; dogs: any[]; intakes: any[]; docs: any[]
         </section>
       </div>
 
+      <ClientPageCard c={c} origin={p.origin} published={(p.sessions || []).filter((x) => x.published_at).length} />
       <PackagesCard client={c} sum={p.sum} s={p.sync} q={p.q} />
 
       {p.dogs.map((d) => {
@@ -219,7 +220,10 @@ export const ClientPage = (p: { c: any; dogs: any[]; intakes: any[]; docs: any[]
   );
 };
 
+const SAVED: Record<string, string> = { added: 'Client added.', 'page-emailed': 'Client page link emailed.', 'new-link': 'New link made. The old one no longer works.' };
 const ERRORS: Record<string, string> = {
+  mail: "The email didn't go out. Try again in a minute; if it keeps failing, tell Claudia.",
+  nomail: 'Email isn\'t set up (RESEND_API_KEY secret in Cloudflare).',
   contact: 'Contact details need a name and a valid email.',
   email: 'Another client already has that email, so nothing was changed.',
   dog: "Please add the dog's name.",

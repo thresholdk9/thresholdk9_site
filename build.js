@@ -71,7 +71,7 @@ for (const file of fs.readdirSync('src/pages').filter((f) => f.endsWith('.html')
   if (!meta.noindex) urls.push(site.url + meta.path);
 }
 
-fs.writeFileSync('dist/robots.txt', site.indexable ? `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nSitemap: ${site.url}/sitemap.xml\n` : 'User-agent: *\nDisallow: /\n');
+fs.writeFileSync('dist/robots.txt', site.indexable ? `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /client/\nSitemap: ${site.url}/sitemap.xml\n` : 'User-agent: *\nDisallow: /\n');
 fs.writeFileSync(
   'dist/sitemap.xml',
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${u}</loc></url>`).join('\n')}\n</urlset>\n`

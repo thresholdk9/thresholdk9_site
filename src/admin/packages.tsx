@@ -2,7 +2,7 @@
 // Package tracker in the admin: packages on each client page, "needs attention" on the home page.
 // The Square side (purchases, bookings, counting rules) lives in src/packages.js.
 import { Hono } from 'hono';
-import { bookingStatus, clientSummary, coloradoDate, counts, getSetting, plusMonths, sessionsLeft, summarize, syncAndRecord } from '../packages.js';
+import { KIND_LABEL, bookingStatus, clientSummary, coloradoDate, counts, getSetting, plusMonths, sessionsLeft, summarize, syncAndRecord } from '../packages.js';
 
 type Env = { DB: D1Database; SQUARE_ACCESS_TOKEN?: string };
 const app = new Hono<{ Bindings: Env }>();
@@ -174,7 +174,7 @@ export const Attention = ({ a, s, q }: { a: any; s: any; q: Record<string, strin
         <h3>Booked without a package</h3>
         <div class="rows">{a.problems.map((b: any) => (
           <a class="row" href={`/admin/clients/${b.client_id}#packages`}>
-            <span class="row-main"><strong>{b.who}</strong> <span class="muted">· {b.kind === 'eval' ? 'Prepaid Evaluation' : 'Package Session'} {fmtWhen(b.start_at)}</span></span>
+            <span class="row-main"><strong>{b.who}</strong> <span class="muted">· {KIND_LABEL[b.kind] || b.kind} {fmtWhen(b.start_at)}</span></span>
             <span class="pill red">{b.kind === 'eval' ? 'No Eval bundle on file' : 'No sessions left'}</span>
           </a>))}
         </div>
@@ -193,7 +193,7 @@ export const Attention = ({ a, s, q }: { a: any; s: any; q: Record<string, strin
         <h3>Bookings to match</h3>
         {a.unmatchedBookings.map((b: any) => (
           <div class="match-row">
-            <p><strong>{b.kind === 'eval' ? 'Prepaid Evaluation' : 'Package Session'}</strong> · {fmtWhen(b.start_at)}<br />
+            <p><strong>{KIND_LABEL[b.kind] || b.kind}</strong> · {fmtWhen(b.start_at)}<br />
               <span class="muted small">{[b.customer_name, b.customer_email].filter(Boolean).join(' · ') || 'No customer details from Square'}</span></p>
             <ClientPick action={`/admin/bookings/${b.id}/assign`} clients={a.clients} />
           </div>))}
@@ -265,9 +265,10 @@ export const PackagesCard = ({ client, sum, s, q }: { client: any; sum: any; s: 
           const on = sum.counted.has(b.id);
           return (
             <div class="row">
-              <span class="row-main">{fmtWhen(b.start_at)} <span class="muted">· {b.kind === 'eval' ? 'Prepaid Evaluation' : 'Package Session'}</span></span>
+              <span class="row-main">{fmtWhen(b.start_at)} <span class="muted">· {KIND_LABEL[b.kind] || b.kind}</span></span>
               <span class="row-sub">
                 <span class={`pill ${b.status === 'NO_SHOW' || (b.status === 'CANCELLED_BY_CUSTOMER' && on) ? 'amber' : Date.parse(b.start_at) > now && on ? 'new' : ''}`}>{bookingStatus(b)}</span>
+                {b.kind === 'evaluation' ? <span class="muted small">Paid at booking</span> :
                 <form method="post" action={`/admin/bookings/${b.id}/override`} class="override">
                   <select name="override" class="auto" aria-label="Does this booking use a session?">
                     <option value="" selected={b.override == null}>{on ? 'Uses a session (rule)' : "Doesn't use one (rule)"}</option>
@@ -275,7 +276,7 @@ export const PackagesCard = ({ client, sum, s, q }: { client: any; sum: any; s: 
                     <option value="0" selected={b.override === 0}>Doesn't use a session</option>
                   </select>
                   <noscript><button class="btn small ghost">Save</button></noscript>
-                </form>
+                </form>}
               </span>
             </div>);
         })}</div>
