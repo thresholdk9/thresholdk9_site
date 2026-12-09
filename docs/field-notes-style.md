@@ -83,14 +83,25 @@ Checkmarks ✓ to ✓✓✓✓ = cue strength (1 = needs work, 4 = strong). **Ne
 
 ## Integration Plan (client homework)
 
-1. The Weekly Intention: one sentence.
+Layout (matches her Google Docs plans): centered underlined title "THRESHOLD K9 // INTEGRATION PLAN", numbered
+headings, gray table header, ❖ cue / ➢ step bullets in the Protocol.
+
+1. The Weekly Intention: one or two short sentences.
 2. Integration Data Table, with exactly these four column headers (no extra columns, no "The Why"):
    `CUE/BEHAVIOR` | `3D FOCUS (Dist, Dur, Distract)` | `GOAL MARKER / CRITERIA` | `SHADOW/VEIL`.
    Rows come from the Field Notes Integration table; SHADOW/VEIL is written "Shadow: … Veil: …". Then the fixed
    Shadow/Veil definitions (verbatim below).
-3. The Protocol (How-To): numbered/bulleted steps per row, from her protocol library, using this dog's cues
-   and numbers.
-4. The Forward Path: next session, resources, optional one-line North Star.
+3. The Protocol (How-To): ❖ one heading per cue, ➢ steps under it, from her protocol library, using this dog's
+   cues and numbers.
+4. The Forward Path: **Next Session:** date and time (or "Pending scheduling"), optional resources, and
+   **Primary North Star Goal:** one sentence.
+
+Length (from her finished plans; the whole plan fits on two or three printed pages):
+- 3D Focus: one to three words ("Duration building.", "Impulse control.", "Mechanics.").
+- Criteria: one or two short plain sentences, no arrow chains ("Hold on the blanket for 15-45 seconds.").
+- Shadow / Veil: a few words each ("Shadow: Hovering, tense posture. Veil: Repeated jumping, pawing, or scratching.").
+- Protocol: 2–5 short steps per cue; a step may open with a label and colon ("Load the Clicker: …").
+- Few [bracketed blanks]: leave a detail out if the step works without it. Audit targets stay in the Field Notes.
 
 No "10% version" section: Stevie covers that in person with the client.
 

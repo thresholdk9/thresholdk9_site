@@ -1,26 +1,49 @@
-/* Client copy of an Integration Plan: light and printable (Save as PDF). */
-:root { --ink: #1d1426; --muted: #5c5566; --line: #ddd3e8; --accent: #6b2fa0; --tint: #f6f1fb; }
+/* Client copy of an Integration Plan. Matches Stevie's Google Docs format (Arial, plum title, numbered
+   purple headings, gray table header, ❖ / ➢ protocol). On a phone screen the table turns into one card
+   per cue; printing or saving as PDF always uses the full letter-page layout, from any device. */
+:root { --ink: #000; --title: #4c1130; --head: #20124d; --muted: #555; --line: #ddd; --th: #f2f2f2; }
 * { box-sizing: border-box; }
-body { margin: 0; background: #fff; color: var(--ink); font: 15px/1.55 "Helvetica Neue", Arial, system-ui, sans-serif; }
-.plan { max-width: 900px; margin: 0 auto; padding: 1.5rem 16px 3rem; }
-header { border-bottom: 3px solid var(--accent); padding-bottom: .75rem; margin-bottom: 1.25rem; }
-.brand { margin: 0; letter-spacing: .25em; font-weight: 700; font-size: .8rem; color: var(--accent); }
-h1 { margin: .2rem 0; font-size: 1.8rem; }
-.meta { margin: 0; color: var(--muted); }
-h2 { font-size: 1.05rem; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); margin: 1.5rem 0 .5rem; }
-h3 { font-size: 1rem; margin: 1rem 0 .25rem; }
-.intention { font-size: 1.15rem; font-weight: 600; margin: 0; }
-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
-th, td { border: 1px solid var(--line); padding: .5rem .6rem; text-align: left; vertical-align: top; }
-th { background: var(--tint); font-size: .75rem; letter-spacing: .04em; }
-td p { margin: 0 0 .35rem; }
-.defs { background: var(--tint); border-left: 4px solid var(--accent); padding: .6rem .9rem; margin-top: .75rem; font-size: .9rem; }
-.defs p { margin: .3rem 0; }
-ol { margin: .25rem 0 0; padding-left: 1.3rem; }
-li { margin: .2rem 0; }
-.north { font-style: italic; }
-footer { margin-top: 2rem; padding-top: .75rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .8rem; }
-.noprint { text-align: right; margin: 0 0 .5rem; }
-.noprint button { font: inherit; background: var(--accent); color: #fff; border: 0; border-radius: 999px; padding: .5rem 1.1rem; cursor: pointer; }
-@media (max-width: 640px) { table, thead, tbody, tr, th, td { display: block; } thead { display: none; } tr { border: 1px solid var(--line); margin-bottom: .75rem; } td { border: 0; border-bottom: 1px solid var(--line); } }
-@media print { .noprint { display: none; } .plan { padding: 0; max-width: none; } h2 { break-after: avoid; } tr, .protocol { break-inside: avoid; } }
+body { margin: 0; background: #fff; color: var(--ink); font: 15px/1.45 Arial, "Helvetica Neue", Helvetica, sans-serif; }
+.plan { max-width: 816px; margin: 0 auto; padding: 1.25rem 16px 3rem; }
+h1 { text-align: center; color: var(--title); font-size: 1.2rem; text-decoration: underline; text-underline-offset: 3px; margin: .5rem 0 .2rem; }
+.meta { text-align: center; color: var(--muted); margin: 0 0 1.25rem; }
+h2 { color: var(--head); font-size: 1rem; margin: 1.4rem 0 .3rem; }
+p { margin: 0 0 .35rem; }
+table { width: 100%; border-collapse: collapse; margin-top: .5rem; }
+th, td { border: 1px solid var(--line); padding: .7rem .8rem 1.1rem; text-align: left; vertical-align: top; width: 25%; }
+th { background: var(--th); font-weight: 700; }
+td.cue { font-weight: 700; }
+.sv span { display: block; }
+.defs { margin-top: .8rem; }
+ul.protocol, ul.protocol ul { margin: 0; padding: 0; }
+ul.protocol > li { list-style-type: "❖  "; margin: 0 0 .15rem 1.6rem; }
+ul.protocol ul > li { list-style-type: "➢  "; margin: .1rem 0 .1rem 2.6rem; }
+.forward strong { font-weight: 700; }
+.noprint { text-align: right; margin: 0; }
+.noprint button { font: inherit; font-size: .9rem; background: var(--head); color: #fff; border: 0; border-radius: 999px; padding: .5rem 1.1rem; cursor: pointer; }
+
+/* Phone screens only: one card per cue instead of a squeezed four-column table. */
+@media screen and (max-width: 640px) {
+  h1 { font-size: 1.02rem; }
+  table, tbody, tr, td { display: block; width: auto; }
+  thead { display: none; }
+  table { border: 0; }
+  tr { border: 1px solid var(--line); border-radius: 6px; margin-bottom: .75rem; overflow: hidden; }
+  td { border: 0; padding: .45rem .8rem; }
+  td.cue { background: var(--th); }
+  td[data-label]:not(.cue):not(.sv)::before { content: attr(data-label) ": "; font-weight: 700; }
+  ul.protocol ul > li { margin-left: 1.6rem; }
+}
+
+/* Print / Save as PDF: always the letter-page layout. */
+@page { size: letter; margin: .75in; }
+@media print {
+  body { font-size: 11pt; }
+  .plan { max-width: none; padding: 0; }
+  .noprint { display: none; }
+  h1 { font-size: 12pt; margin-top: 0; }
+  h2 { font-size: 11pt; break-after: avoid; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  ul.protocol > li { break-inside: avoid-page; }
+}

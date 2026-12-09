@@ -49,26 +49,26 @@ const FIELD_NOTES_TEMPLATE = `# Field Notes: [Dog]
 const PLAN_SCHEMA = {
   type: 'object',
   properties: {
-    weekly_intention: { type: 'string', description: 'One sentence.' },
+    weekly_intention: { type: 'string', description: 'One or two short sentences.' },
     rows: {
       type: 'array',
       items: {
         type: 'object',
         properties: {
           cue_behavior: { type: 'string' },
-          focus_3d: { type: 'string', description: 'Distance / Duration / Distraction, a combination, or a non-3D label such as Mechanics.' },
-          criteria: { type: 'string', description: 'Goal marker / criteria, written as an arrow chain where it fits.' },
-          shadow: { type: 'string', description: 'What the Shadow looks like for this dog in this exercise.' },
-          veil: { type: 'string', description: 'What the Veil looks like for this dog in this exercise.' },
-          steps: { type: 'array', items: { type: 'string' }, description: 'The Protocol (How-To) steps for this row, in order.' },
+          focus_3d: { type: 'string', description: 'A short label, one to three words: Distance / Duration / Distraction, a combination, or a non-3D label such as Mechanics or Impulse control.' },
+          criteria: { type: 'string', description: 'Goal marker / criteria in one or two short plain sentences (no arrow chains).' },
+          shadow: { type: 'string', description: 'What the Shadow looks like for this dog in this exercise: a short phrase, a few words.' },
+          veil: { type: 'string', description: 'What the Veil looks like for this dog in this exercise: a short phrase, a few words.' },
+          steps: { type: 'array', items: { type: 'string' }, description: 'The Protocol (How-To) steps for this row, in order: usually 2 to 5, one short action each.' },
         },
         required: ['cue_behavior', 'focus_3d', 'criteria', 'shadow', 'veil', 'steps'],
         additionalProperties: false,
       },
     },
-    next_session: { type: 'string' },
-    resources: { type: 'string' },
-    north_star: { type: 'string', description: 'Optional one line; empty string if none.' },
+    next_session: { type: 'string', description: 'The date and time only, or "Pending scheduling".' },
+    resources: { type: 'string', description: 'Only gear the handler needs to get; empty string if none.' },
+    north_star: { type: 'string', description: 'Primary North Star Goal: one sentence; empty string if nothing fits.' },
   },
   required: ['weekly_intention', 'rows', 'next_session', 'resources', 'north_star'],
   additionalProperties: false,
@@ -84,8 +84,9 @@ export function planText(plan) {
   for (const r of p.rows) lines.push(`${r.cue_behavior} | ${r.focus_3d} | ${r.criteria} | Shadow: ${r.shadow} Veil: ${r.veil}`);
   lines.push('', 'The Protocol (How-To):');
   for (const r of p.rows) lines.push(`${r.cue_behavior}:`, ...r.steps.map((s, i) => `  ${i + 1}. ${s}`));
-  lines.push('', `Next Session: ${p.next_session}`, `Resources: ${p.resources}`);
-  if (p.north_star) lines.push(`North Star: ${p.north_star}`);
+  lines.push('', `Next Session: ${p.next_session}`);
+  if (p.resources) lines.push(`Resources Needed: ${p.resources}`);
+  if (p.north_star) lines.push(`Primary North Star Goal: ${p.north_star}`);
   return lines.join('\n');
 }
 
@@ -201,10 +202,14 @@ export async function draftPlan(env, ctx) {
   if (previousPlan) parts.push(`<previous_integration_plan>\n${planText(previousPlan)}\n</previous_integration_plan>`);
   if (examples.length) parts.push(`Stevie's finished Integration Plans from other sessions, as examples of her structure and voice (don't reuse their content):\n${examples.map((e) => `<example>\n${planText(e)}\n</example>`).join('\n')}`);
   parts.push(`Rules for this plan:
-- rows: one per line of the Field Notes Integration table, in the same order, keeping her cues, numbers and criteria.
-- shadow / veil: what the Shadow and the Veil look like for this dog in that exercise (the general definitions are added to the plan automatically; don't repeat them).
-- steps: the Protocol (How-To) for that row: short, numbered-style steps using this dog's cues and numbers.
-- next_session and resources come from the Forward Path. north_star is one optional line; use an empty string if nothing fits.
+- Keep it as short as Stevie's own plans. A finished plan fits on two or three printed pages: the table cells are a few words to two short sentences each, never paragraphs.
+- rows: one per line of the Field Notes Integration table, in the same order, keeping her cues and numbers.
+- criteria: one or two short plain sentences, e.g. "Hold on the blanket for 15-45 seconds." or "M&R the exact moment all four paws are on the floor."
+- shadow / veil: a few words each for what they look like for this dog in that exercise, e.g. Shadow "Hovering, tense posture." Veil "Repeated jumping, pawing, or scratching." (The general definitions are added to the plan automatically; don't repeat them.)
+- steps: the Protocol (How-To) for that row, usually 2 to 5 steps, one short action each, using this dog's cues and numbers. A step can start with a short label and a colon (e.g. "Load the Clicker: Offer a treat and click the moment it goes in his mouth.").
+- Leave a [bracketed blank] only where the handler can't follow the step without the missing detail, and use as few as possible. If a detail isn't in the notes and the step works without it, leave it out instead.
+- next_session: the date and time only, or "Pending scheduling". Don't list audit targets; those stay in the Field Notes.
+- resources: only gear the handler needs to get; empty string otherwise. north_star: one sentence, or an empty string if nothing fits.
 - Never mention Field Notes, Stevie's private observations about the handler, or anything she asked to leave out.`);
 
   const text = await call(env, session.id, 'plan', {
