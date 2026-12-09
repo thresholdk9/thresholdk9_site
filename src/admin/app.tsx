@@ -5,6 +5,7 @@ import { ensureSchema } from '../db.js';
 import { checkPassword, endSession, isAdmin, startSession } from './auth.js';
 import { ClientPage, ClientsList, Dashboard, LoginPage, NotReady } from './views';
 import sessions from './sessions';
+import clientsAdmin from './clients';
 import packages, { attention, clientSummary, syncStatus } from './packages';
 
 type Env = { DB: D1Database; FILES: R2Bucket; ADMIN_PASSWORD?: string; SESSION_SECRET?: string; ANTHROPIC_API_KEY?: string; ANTHROPIC_BASE_URL?: string; SQUARE_ACCESS_TOKEN?: string };
@@ -39,6 +40,9 @@ app.use('/admin/*', async (c, next) => {
 });
 app.get('/admin', (c) => c.redirect('/admin/'));
 
+// Add, edit and remove clients and dogs by hand (src/admin/clients.tsx). Mounted before /admin/clients/:id so "new" isn't read as an id.
+app.route('/', clientsAdmin);
+
 // One row per client: dog names, flags, and whether a rabies certificate is on file.
 const CLIENT_ROWS = `
   SELECT c.*, group_concat(d.name, ' & ') AS dogs,
@@ -70,7 +74,7 @@ app.get('/admin/clients', async (c) => {
   }
   const sql = `${CLIENT_ROWS} ${where.length ? 'WHERE ' + where.join(' AND ') : ''} GROUP BY c.id ORDER BY coalesce(last_intake, c.created_at) DESC LIMIT 200`;
   const rows = (await c.env.DB.prepare(sql).bind(...args).all()).results;
-  return c.html(<ClientsList rows={rows} q={q} status={status} />);
+  return c.html(<ClientsList rows={rows} q={q} status={status} removed={c.req.query('removed') === '1'} />);
 });
 
 app.get('/admin/clients/:id', async (c) => {
@@ -85,7 +89,7 @@ app.get('/admin/clients/:id', async (c) => {
     db.prepare('SELECT id, dog_id, session_no, session_date, notes_status, plan_status FROM sessions WHERE client_id = ? ORDER BY session_date DESC, id DESC').bind(id),
   ]);
   const [sum, sync] = await Promise.all([clientSummary(c.env, id), syncStatus(c.env)]);
-  return c.html(<ClientPage c={client} dogs={dogs.results} intakes={intakes.results} docs={docs.results} sessions={sess.results} saved={c.req.query('saved') === '1'} photoError={c.req.query('photo') === 'bad'}
+  return c.html(<ClientPage c={client} dogs={dogs.results} intakes={intakes.results} docs={docs.results} sessions={sess.results} saved={c.req.query('saved')} err={c.req.query('err')} other={c.req.query('other')} photoError={c.req.query('photo') === 'bad'}
     sum={sum} sync={sync} q={c.req.query()} />);
 });
 

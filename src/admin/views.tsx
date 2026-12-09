@@ -3,6 +3,7 @@
 import { SECTIONS } from '../intake-fields.js';
 import { DogSessions } from './sessions';
 import { Attention, PackagesCard } from './packages';
+import { AddDog, ContactEdit, DogEdit, RemoveClient } from './clients';
 
 const TZ = 'America/Denver';
 // D1 stores UTC as "YYYY-MM-DD HH:MM:SS"; show it in Colorado time.
@@ -105,9 +106,10 @@ export const Dashboard = (p: { fresh: any[]; counts: Record<string, number>; att
   </Layout>
 );
 
-export const ClientsList = (p: { rows: any[]; q: string; status: string }) => (
+export const ClientsList = (p: { rows: any[]; q: string; status: string; removed?: boolean }) => (
   <Layout title="Clients">
-    <h1>Clients</h1>
+    <div class="head"><h1>Clients</h1><a class="btn small" href="/admin/clients/new">+ Add client</a></div>
+    {p.removed && <p class="ok">Client removed.</p>}
     <form class="filters" method="get">
       <input type="search" name="q" value={p.q} placeholder="Search name, dog, email, phone" />
       <select name="status">
@@ -133,7 +135,7 @@ const Answers = ({ a }: { a: Record<string, string> }) => (
   </div>
 );
 
-export const ClientPage = (p: { c: any; dogs: any[]; intakes: any[]; docs: any[]; sessions?: any[]; saved?: boolean; photoError?: boolean; sum: any; sync: any; q: Record<string, string> }) => {
+export const ClientPage = (p: { c: any; dogs: any[]; intakes: any[]; docs: any[]; sessions?: any[]; saved?: string; err?: string; other?: string; photoError?: boolean; sum: any; sync: any; q: Record<string, string> }) => {
   const { c } = p;
   return (
     <Layout title={c.name}>
@@ -145,19 +147,21 @@ export const ClientPage = (p: { c: any; dogs: any[]; intakes: any[]; docs: any[]
         </div>
         <span class={`pill ${c.status}`}>{STATUS[c.status] || c.status}</span>
       </div>
-      {p.saved && <p class="ok">Saved.</p>}
+      {p.saved && <p class="ok">{p.saved === 'added' ? 'Client added.' : 'Saved.'}</p>}
+      {p.err && <p class="warn">{ERRORS[p.err] || 'Something was missing. Please try again.'}{p.err === 'email' && p.other && <> <a href={`/admin/clients/${p.other}`}>Open their file</a></>}</p>}
       {p.photoError && <p class="warn">That photo couldn't be used. Please choose a JPEG, PNG or HEIC photo under 15 MB.</p>}
 
       <div class="grid">
-        <section class="card">
+        <section class="card" id="contact">
           <h2>Contact</h2>
           <dl class="tight">
             <dt>Email</dt><dd><a href={`mailto:${c.email}`}>{c.email}</a></dd>
             <dt>Phone</dt><dd><a href={`tel:${(c.phone || '').replace(/[^\d+]/g, '')}`}>{c.phone}</a> · <a href={`sms:${(c.phone || '').replace(/[^\d+]/g, '')}`}>text</a></dd>
             <dt>Area</dt><dd>{c.city} {c.zip}</dd>
-            <dt>Emergency</dt><dd>{c.emergency_name} · <a href={`tel:${(c.emergency_phone || '').replace(/[^\d+]/g, '')}`}>{c.emergency_phone}</a></dd>
+            <dt>Emergency</dt><dd>{c.emergency_name || c.emergency_phone ? <>{c.emergency_name}{c.emergency_name && c.emergency_phone ? ' · ' : ''}<a href={`tel:${(c.emergency_phone || '').replace(/[^\d+]/g, '')}`}>{c.emergency_phone}</a></> : <span class="muted">none on file</span>}</dd>
             <dt>Client since</dt><dd>{when(c.created_at, false)}</dd>
           </dl>
+          <ContactEdit c={c} />
         </section>
 
         <section class="card">
@@ -192,6 +196,7 @@ export const ClientPage = (p: { c: any; dogs: any[]; intakes: any[]; docs: any[]
               <div class="dog-info">
                 <div class="head"><h2>{d.name}</h2><Flags f={{ ...d, rabies_docs: docs.filter((x) => x.kind === 'rabies').length }} /></div>
                 <p class="muted">{[d.breed_age, d.weight, d.sex, d.fixed === 'Yes' ? 'spayed/neutered' : d.fixed === 'No' ? 'intact' : ''].filter(Boolean).join(' · ')}</p>
+                <DogEdit d={d} />
               </div>
             </div>
             <DogSessions dog={d} sessions={(p.sessions || []).filter((s) => s.dog_id === d.id)} />
@@ -208,6 +213,15 @@ export const ClientPage = (p: { c: any; dogs: any[]; intakes: any[]; docs: any[]
           </section>
         );
       })}
+      <AddDog c={c} open={!p.dogs.length || p.err === 'dog'} />
+      <RemoveClient c={c} open={p.err === 'sure'} />
     </Layout>
   );
+};
+
+const ERRORS: Record<string, string> = {
+  contact: 'Contact details need a name and a valid email.',
+  email: 'Another client already has that email, so nothing was changed.',
+  dog: "Please add the dog's name.",
+  sure: 'Tick the box to confirm before removing.',
 };
