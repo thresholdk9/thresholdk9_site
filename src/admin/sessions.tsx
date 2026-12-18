@@ -480,7 +480,7 @@ export const PlanCopy = ({ s, dog, client, plan, back }: { s: any; dog: any; cli
           <h1>Integration Plan</h1>
           <p class="meta">{dog.name} · {s.handler || client.name} · Session {s.session_no || ''}{s.session_date ? ` · ${prettyDate(s.session_date)}` : ''}</p>
         </header>
-        <section><h2>The Weekly Intention</h2><p class="intention">{plan.weekly_intention}</p></section>
+        <section class="weekly"><h2>The Weekly Intention</h2><p class="intention">{plan.weekly_intention}</p></section>
         <section>
           <h2>Integration Data</h2>
           <table>

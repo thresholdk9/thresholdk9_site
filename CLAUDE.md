@@ -31,6 +31,7 @@ Static marketing site for Threshold K9 LLC (Stevie Rossi, dog training, Longmont
   - Client copy email only delivers after the domain is verified in Resend (until then only Stevie's copy arrives).
   - Google Sheet backup (`docs/intake-sheet.gs`, `SHEET_WEBHOOK_URL`): dropped from Claudia's list Dec 9; email + admin are the record. The code still supports it if ever wanted.
   - Waiver questions settled Dec 17: Section 10 equipment list updated (adds slip leads, gentle leader; version 2026-12-17); Section 15 (refund of unused sessions if Stevie ends services for safety reasons) confirmed as written.
+  - Dec 18: support is text only (video only for service dog clients, handled case by case): footer, Policies and agreement Section 23 say "Text support"; version 2026-12-18. Policies → Refunds lists the Section 15 exception. Integration Plan copy: header and Weekly Intention centered, rest left; square corners.
 - [x] §4 Domain + email, then 3.8 launch SEO.
   - Done Dec 6: domain on Stevie's Cloudflare (nameservers changed at Squarespace; registration stays there, renews Apr 2027). Custom domains `thresholdk9training.com` + `www` on the Worker; Redirect Rule www → root. Email Routing `stevie@` + `hello@` → Gmail (tested). Resend domain verified; `MAIL_FROM` = hello@ (client intake copies now send). DMARC `p=none`.
   - Real Turnstile widget live Dec 6.

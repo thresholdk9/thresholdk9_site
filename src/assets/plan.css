@@ -4,7 +4,8 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: #fff; color: var(--ink); font: 15px/1.55 "Helvetica Neue", Arial, system-ui, sans-serif; }
 .plan { max-width: 900px; margin: 0 auto; padding: 1.5rem 16px 3rem; }
-header { border-bottom: 3px solid var(--accent); padding-bottom: .75rem; margin-bottom: 1.25rem; }
+header { border-bottom: 3px solid var(--accent); padding-bottom: .75rem; margin-bottom: 1.25rem; text-align: center; }
+.weekly { text-align: center; }
 .brand { margin: 0; letter-spacing: .25em; font-weight: 700; font-size: .8rem; color: var(--accent); }
 h1 { margin: .2rem 0; font-size: 1.8rem; }
 .meta { margin: 0; color: var(--muted); }
@@ -26,13 +27,13 @@ ul.steps li::marker { color: var(--accent); }
 footer { margin-top: 2rem; padding-top: .75rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .8rem; }
 .noprint { display: flex; justify-content: flex-end; align-items: center; gap: 1rem; margin: 0 0 .5rem; }
 .noprint .back { margin-right: auto; color: var(--accent); }
-.noprint button { font: inherit; background: var(--accent); color: #fff; border: 0; border-radius: 999px; padding: .5rem 1.1rem; cursor: pointer; }
+.noprint button { font: inherit; background: var(--accent); color: #fff; border: 0; padding: .5rem 1.1rem; cursor: pointer; }
 
 /* Phone screens only (never when printing): one card per cue. */
 @media screen and (max-width: 640px) {
   table, tbody, tr, td { display: block; width: auto; }
   thead, colgroup { display: none; }
-  tr { border: 1px solid var(--line); border-radius: 6px; margin-bottom: .75rem; overflow: hidden; }
+  tr { border: 1px solid var(--line); margin-bottom: .75rem; overflow: hidden; }
   td { border: 0; border-bottom: 1px solid var(--line); }
   td:last-child { border-bottom: 0; }
   td.cue { background: var(--tint); }
