@@ -250,7 +250,7 @@ Build in this order. Each item lists what "done" means.
 |---|---|---|---|
 | 1 | ~~**Bundle refund rule**~~ **Decided Nov 16, 2026: no refunds.** All Evaluations, packages and memberships are final sale (matches Square's return policy). | Waiver wording | S |
 | 2 | **Ascension membership agreement** (12-month term, 1x 2-month pause with 2 weeks' notice, max 2 rollover sessions, 30-day cancel notice after term). It doesn't exist yet. | Selling Ascension | C/S |
-| 3 | **Training methodology:** force-free vs. balanced. Waiver Section 10 stays method-neutral until answered. | Waiver wording, About copy | S |
+| 3 | ~~**Training methodology:** force-free vs. balanced.~~ **Waiver settled Dec 17, 2026:** Section 10 keeps its general wording; equipment list now includes slip leads and gentle leader (from the revised Drive doc). | ~~Waiver wording~~, About copy | S |
 | 4 | **Phone number:** which one is real and live | Site, Square, cards | C |
 | 5 | **Waiver attorney review.** Deferred (no funds right now). Known risk, given bite-history clients. Revisit once revenue allows. | Ideally the first signature | S |
 | 6 | Minimum booking notice (12 vs. 24 hrs) | Square setting | S |
