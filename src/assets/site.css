@@ -273,5 +273,14 @@ textarea { min-height: 9rem; resize: vertical; }
 }
 
 /* Square booking widgets */
-.square-embed { margin: 1.5rem 0 2rem; min-height: 200px; }
-.square-embed iframe { max-width: 100%; }
+/* Square sets its iframe to a fixed 500px, which leaves a big empty white area under
+   the services. Picking a service opens Square's booking page in a new tab, so the
+   iframe only ever shows the short list: size it to that list and frame it.
+   Square sets them as inline styles, hence !important. */
+.square-embed { margin: 1.5rem 0 2rem; padding: 6px; background: var(--shadow); border: 1px solid rgba(212, 195, 229, 0.4); }
+.square-embed iframe { display: block; width: 100%; max-width: 100%; min-height: 0 !important; height: 400px !important; background: #fff; }
+.square-embed.one-service iframe { height: 310px !important; }
+@media (max-width: 560px) {
+  .square-embed iframe { height: 450px !important; }
+  .square-embed.one-service iframe { height: 350px !important; }
+}
